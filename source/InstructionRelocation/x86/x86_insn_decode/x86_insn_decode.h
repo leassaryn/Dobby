@@ -1,12 +1,9 @@
-#pragma once
+#ifndef X86_INSN_DECODE_H
+#define X86_INSN_DECODE_H
 
 #include <stdint.h>
-
-#include "dobby.h"
-#include "dobby/types.h"
-#include "dobby/platform_features.h"
-#include "dobby/platform_detect_macro.h"
-#include "dobby/utility_macro.h"
+#include <stddef.h>
+#include "common_header.h"
 
 typedef enum {
   X86_INSN_SPEC_DEFAULT_64_BIT = 1 << 0,
@@ -59,7 +56,7 @@ typedef union {
     uint8_t code;
     uint8_t type;
   };
-  uint8_t data[3];
+  uint8_t data[2];
 } x86_insn_operand_spec_t;
 
 typedef struct {
@@ -172,6 +169,8 @@ typedef struct x86_insn_decode_t {
 
     // insn primary opcode
     uint8_t primary_opcode;
+    uint8_t two_byte_opcode;
+    uint8_t unsupported;
 
     // insn modrm
     x86_insn_modrm_t modrm;
@@ -196,7 +195,10 @@ extern "C" {
 #endif
 
 void x86_insn_decode(x86_insn_decode_t *insn, uint8_t *buffer, x86_options_t *conf);
+void x86_insn_decode_bounded(x86_insn_decode_t *insn, uint8_t *buffer, size_t size, x86_options_t *conf);
 
 #ifdef __cplusplus
 }
+#endif
+
 #endif

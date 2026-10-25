@@ -1,115 +1,95 @@
-#pragma once
+#ifndef INTERCEPT_ROUTING_H
+#define INTERCEPT_ROUTING_H
 
 #include "Interceptor.h"
-#include "MemoryAllocator/AssemblerCodeBuilder.h"
+#include "MemoryAllocator/AssemblyCodeBuilder.h"
 #include "InstructionRelocation/InstructionRelocation.h"
 #include "TrampolineBridge/Trampoline/Trampoline.h"
-#include "RoutingPlugin.h"
-#include "NearBranchTrampoline/NearBranchTrampoline.h"
 
-Trampoline *GenerateNearTrampolineBuffer(addr_t src, addr_t dst);
-Trampoline *GenerateNormalTrampolineBuffer(addr_t from, addr_t to);
+class InterceptRouting {
+public:
+  InterceptRouting(HookEntry *entry) : entry_(entry) {
+    entry->route = this;
 
-struct InterceptRouting {
-  Interceptor::Entry *entry = 0;
-  Trampoline *trampoline = 0;
-  Trampoline *near_trampoline = 0;
-  int error = 0;
-
-  explicit InterceptRouting(Interceptor::Entry *entry) : entry(entry) {
+    origin_ = NULL;
+    relocated_ = NULL;
+    trampoline_ = NULL;
+    trampoline_buffer_ = NULL;
+    trampoline_target_ = NULL;
+    is_ready_ = false;
   }
 
-  ~InterceptRouting() {
-    if (trampoline) {
-      // TODO: free code block
-      delete trampoline;
-    }
-    if (near_trampoline) {
-      // TODO: free code block
-      delete near_trampoline;
-    }
+  virtual ~InterceptRouting() {
   }
 
-  virtual void Prepare() {
-  }
-  virtual void DispatchRouting() {
-  }
-  void Commit() {
-  }
+  virtual void DispatchRouting() = 0;
 
-  virtual addr_t TrampolineTarget() {
-    UNREACHABLE();
-    return -1;
-  }
+  virtual void Prepare();
 
-  addr_t trampoline_addr() {
-    if (near_trampoline)
-      return near_trampoline->addr();
-    return trampoline->addr();
+  virtual void *GetUserReplacement() {
+    return trampoline_target_;
+  }
+  void *GetRelayAddress() const {
+    return trampoline_ ? trampoline_->address : nullptr;
+  }
+  void SetRelay(AssemblyCodeChunk *chunk) {
+    trampoline_ = chunk;
   }
 
-  size_t trampoline_size() {
-    if (near_trampoline)
-      return near_trampoline->size();
-    return trampoline->size();
+  virtual bool Active();
+
+  virtual void Destroy();
+
+  bool Commit();
+
+  HookEntry *GetHookEntry();
+
+  void SetTrampolineBuffer(CodeBufferBase *buffer) {
+    trampoline_buffer_ = buffer;
   }
 
-  virtual void Active() {
-    __FUNC_CALL_TRACE__();
-    auto ret = DobbyCodePatch((void *)entry->addr, (uint8_t *)trampoline_addr(), trampoline_size());
-    error |= (ret != 0);
+  CodeBufferBase *GetTrampolineBuffer() {
+    return trampoline_buffer_;
   }
 
-  bool GenerateTrampoline() {
-    __FUNC_CALL_TRACE__();
-    addr_t from = entry->addr;
-    features::arm_thumb_fix_addr(from);
-
-    addr_t to = TrampolineTarget();
-
-    if (0 && RoutingPluginManager::near_branch_trampoline) {
-      auto plugin = static_cast<RoutingPluginInterface *>(RoutingPluginManager::near_branch_trampoline);
-      plugin->GenerateTrampolineBuffer(this, from, to);
-    }
-
-    if (g_enable_near_trampoline) {
-      near_trampoline = GenerateNearTrampolineBuffer(from, to);
-    }
-
-    if (!near_trampoline) {
-      trampoline = GenerateNormalTrampolineBuffer(from, to);
-    }
-    return true;
+  void SetTrampolineTarget(void *address) {
+    trampoline_target_ = address;
   }
 
-  void GenerateRelocatedCode() {
-    __FUNC_CALL_TRACE__();
-    if (trampoline_addr() == 0) {
-      ERROR_LOG("GenerateTrampoline must be called first");
-      error = 1;
-    }
-
-    auto code_addr = entry->addr;
-    features::arm_thumb_fix_addr(code_addr);
-    auto preferred_size = trampoline_size();
-    auto origin = CodeMemBlock(code_addr, preferred_size);
-    auto relocated = CodeMemBlock(0, 0);
-    GenRelocateCodeAndBranch((void *)code_addr, &origin, &relocated);
-    if (relocated.size == 0) {
-      error = 1;
-      return;
-    }
-    DEBUG_LOG("origin: %p, size: %d", origin.addr(), origin.size);
-    debug_hex_log_buffer((uint8_t *)origin.addr(), origin.size);
-    DEBUG_LOG("relocated: %p, size: %d", relocated.addr(), relocated.size);
-    debug_hex_log_buffer((uint8_t *)relocated.addr(), relocated.size);
-
-    entry->patched = origin;
-    entry->relocated = relocated;
+  void *GetTrampolineTarget() {
+    return trampoline_target_;
   }
 
-  void BackupOriginCode() {
-    __FUNC_CALL_TRACE__();
-    entry->backup_orig_code();
+  // True once relocation + trampoline buffers were built successfully and the
+  // hook is safe to commit. Checked by the public API entrypoints.
+  bool IsReady() {
+    return is_ready_;
   }
+
+protected:
+  void SetReady(bool ready) {
+    is_ready_ = ready;
+  }
+
+  bool GenerateRelocatedCode(int tramp_size);
+
+  bool GenerateTrampolineBuffer(void *src, void *dst);
+
+protected:
+  HookEntry *entry_;
+
+  AssemblyCodeChunk *origin_;
+
+  AssemblyCodeChunk *relocated_;
+
+  AssemblyCodeChunk *trampoline_;
+
+  // trampoline buffer before active
+  CodeBufferBase *trampoline_buffer_;
+
+  void *trampoline_target_;
+
+  // set true by GenerateRelocatedCode once relocation succeeds
+  bool is_ready_;
 };
+#endif

@@ -1,100 +1,57 @@
-#pragma once
+#ifndef INTERCEPTOR_H
+#define INTERCEPTOR_H
 
-#include "dobby/common.h"
-#include "MemoryAllocator/MemoryAllocator.h"
+#include "dobby_internal.h"
 
-#include "TrampolineBridge/Trampoline/Trampoline.h"
+#include "include/list_structure.h"
 
-typedef enum { kFunctionInlineHook, kInstructionInstrument } InterceptRoutingType;
+typedef struct {
+  struct list_head list_node;
+  HookEntry *entry;
+} HookEntryNode;
 
-struct InterceptRouting;
-struct Interceptor {
-  struct Entry {
-    uint32_t id = 0;
+// Callback invoked for each active hook entry. Return 0 to continue, non-zero
+// to stop iteration early.
+typedef int (*HookEntryIterator)(void *hook_address, void *userdata);
 
-    struct {
-      bool arm_thumb_mode;
-    } features;
+class Interceptor {
+public:
+  static Interceptor *SharedInstance();
 
-    addr_t fake_func_addr;
-    dobby_instrument_callback_t pre_handler;
-    dobby_instrument_callback_t post_handler;
+  HookEntry *FindHookEntry(void *address);
 
-    addr_t addr;
+  void AddHookEntry(HookEntry *entry);
 
-    MemBlock patched;
-    MemBlock relocated;
+  void RemoveHookEntry(void *address);
 
-    InterceptRouting *routing;
+  int GetHookEntryCount();
 
-    uint8_t *origin_code_ = 0;
+  // Invoke callbacks on an address snapshot without holding the registry lock.
+  void Iterate(HookEntryIterator cb, void *userdata);
 
-    Entry(addr_t addr) {
-      this->addr = addr;
-    }
+  // Protect concurrent hook/destroy from racing on the hook-entry list.
+  void Lock();
 
-    ~Entry() {
-    }
+  void Unlock();
 
-    void backup_orig_code() {
-      __FUNC_CALL_TRACE__();
-      auto orig = (uint8_t *)this->addr;
-      uint32_t tramp_size = this->patched.size;
-      origin_code_ = (uint8_t *)operator new(tramp_size);
-      memcpy(origin_code_, orig, tramp_size);
-    }
-
-    void restore_orig_code() {
-      __FUNC_CALL_TRACE__();
-      DobbyCodePatch((void *)patched.addr(), origin_code_, patched.size);
-      operator delete(origin_code_);
-      origin_code_ = nullptr;
-    }
-
-    void feature_set_arm_thumb(bool thumb) {
-      features.arm_thumb_mode = thumb;
-    }
-  };
-
-  stl::vector<Entry *> entries;
-
-  static Interceptor *Shared();
-
-  Entry *find(addr_t addr) {
-    for (auto *entry : entries) {
-      if (entry->patched.addr() == addr) {
-        return entry;
-      }
-    }
-    return nullptr;
+private:
+  Interceptor() {
+    INIT_LIST_HEAD(&hook_entry_list_);
   }
 
-  Entry *remove(addr_t addr) {
-    for (auto iter = entries.begin(); iter != entries.end(); iter++) {
-      Entry *entry = *iter;
-      if (entry->patched.addr() == addr) {
-        entries.erase(iter);
-        return entry;
-      }
-    }
-    return nullptr;
-  }
+  HookEntryNode *find_hook_entry_node(void *address);
 
-  void add(Entry *entry) {
-    entries.push_back(entry);
-  }
-
-  const Entry *get(int i) {
-    return entries[i];
-  }
-
-  int count() const {
-    return entries.size();
-  }
+private:
+  struct list_head hook_entry_list_;
 };
 
-inline static Interceptor gInterceptor;
+// Serialize complete setup/commit/destroy operations, including nested public calls.
+class HookOperationGuard {
+public:
+  HookOperationGuard();
+  ~HookOperationGuard();
+  HookOperationGuard(const HookOperationGuard &) = delete;
+  HookOperationGuard &operator=(const HookOperationGuard &) = delete;
+};
 
-inline Interceptor *Interceptor::Shared() {
-  return &gInterceptor;
-}
+#endif

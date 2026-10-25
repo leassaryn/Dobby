@@ -1,238 +1,166 @@
 #include "SymbolResolver/dobby_symbol_resolver.h"
-#include "dobby/common.h"
+#include "dobby.h"
+#include "DobbyError.h"
+#include "common_header.h"
+#include "HookLifecycle.h"
+#include "PluginSupport/ElfSymbols.h"
 
 #include <elf.h>
 #include <dlfcn.h>
 #include <link.h>
-#include <string.h>
-
-#include "common/mmap_file_util.h"
-
-#include "PlatformUtil/ProcessRuntime.h"
-
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <cerrno>
+#include <cstdlib>
+#include <memory>
+#include <string>
 #include <vector>
 
-#undef LOG_TAG
-#define LOG_TAG "DobbySymbolResolver"
-
-typedef struct elf_ctx {
-  void *header;
-
-  uintptr_t load_bias;
-
-  ElfW(Shdr) * sym_sh_;
-  ElfW(Shdr) * dynsym_sh_;
-
-  const char *strtab_;
-  ElfW(Sym) * symtab_;
-
-  const char *dynstrtab_;
-  ElfW(Sym) * dynsymtab_;
-
-  size_t nbucket_;
-  size_t nchain_;
-  uint32_t *bucket_;
-  uint32_t *chain_;
-
-  size_t gnu_nbucket_;
-  uint32_t *gnu_bucket_;
-  uint32_t *gnu_chain_;
-  uint32_t gnu_maskwords_;
-  uint32_t gnu_shift2_;
-  ElfW(Addr) * gnu_bloom_filter_;
-} elf_ctx_t;
-
-static void get_syms(ElfW(Ehdr) * header, ElfW(Sym) * *symtab_ptr, char **strtab_ptr, int *count_ptr) {
-  ElfW(Shdr) *section_header = NULL;
-  section_header = (ElfW(Shdr) *)((addr_t)header + header->e_shoff);
-
-  ElfW(Shdr) *section_strtab_section_header = NULL;
-  section_strtab_section_header = (ElfW(Shdr) *)((addr_t)section_header + header->e_shstrndx * header->e_shentsize);
-  char *section_strtab = NULL;
-  section_strtab = (char *)((addr_t)header + section_strtab_section_header->sh_offset);
-
-  for (int i = 0; i < header->e_shnum; ++i) {
-    const char *section_name = (const char *)(section_strtab + section_header->sh_name);
-    if (section_header->sh_type == SHT_SYMTAB && strcmp(section_name, ".symtab") == 0) {
-      *symtab_ptr = (ElfW(Sym) *)((addr_t)header + section_header->sh_offset);
-      *count_ptr = section_header->sh_size / sizeof(ElfW(Sym));
-    }
-
-    if (section_header->sh_type == SHT_STRTAB && strcmp(section_name, ".strtab") == 0) {
-      *strtab_ptr = (char *)((addr_t)header + section_header->sh_offset);
-    }
-    section_header = (ElfW(Shdr) *)((addr_t)section_header + header->e_shentsize);
-  }
-}
-
-int elf_ctx_init(elf_ctx_t *ctx, void *header_) {
-  ElfW(Ehdr) *ehdr = (ElfW(Ehdr) *)header_;
-  ctx->header = ehdr;
-
-  ElfW(Addr) ehdr_addr = (ElfW(Addr))ehdr;
-
-  // Handle dynamic segment
-  {
-    ElfW(Addr) addr = 0;
-    ElfW(Dyn) *dyn = NULL;
-    ElfW(Phdr) *phdr = reinterpret_cast<ElfW(Phdr) *>(ehdr_addr + ehdr->e_phoff);
-    for (size_t i = 0; i < ehdr->e_phnum; i++) {
-      if (phdr[i].p_type == PT_DYNAMIC) {
-        dyn = reinterpret_cast<ElfW(Dyn) *>(ehdr_addr + phdr[i].p_offset);
-      } else if (phdr[i].p_type == PT_LOAD) {
-        addr = ehdr_addr + phdr[i].p_offset - phdr[i].p_vaddr;
-        if (ctx->load_bias == 0)
-          ctx->load_bias = ehdr_addr - (phdr[i].p_vaddr - phdr[i].p_offset);
-      } else if (phdr[i].p_type == PT_PHDR) {
-        ctx->load_bias = (ElfW(Addr))phdr - phdr[i].p_vaddr;
-      }
-    }
-//    ctx->load_bias =
-#if 0
-    const char *strtab = nullptr;
-    ElfW(Sym) *symtab  = nullptr;
-    for (ElfW(Dyn) *d = dyn; d->d_tag != DT_NULL; ++d) {
-      if (d->d_tag == DT_STRTAB) {
-        strtab = reinterpret_cast<const char *>(addr + d->d_un.d_ptr);
-      } else if (d->d_tag == DT_SYMTAB) {
-        symtab = reinterpret_cast<ElfW(Sym) *>(addr + d->d_un.d_ptr);
-      }
-    }
+namespace {
+struct Image {
+  uintptr_t base;
+  std::string path;
+  std::vector<ElfW(Phdr)> headers;
+  bool Contains(uintptr_t address) const {
+#if defined(__arm__)
+    address &= ~uintptr_t{1};
 #endif
+    for (const auto &header : headers)
+      if (header.p_type == PT_LOAD && header.p_vaddr <= UINTPTR_MAX - base && address >= base + header.p_vaddr &&
+          address - (base + header.p_vaddr) < header.p_memsz)
+        return true;
+    return false;
   }
-
-  // Handle section
-  {
-    ElfW(Shdr) * dynsym_sh, *dynstr_sh;
-    ElfW(Shdr) * sym_sh, *str_sh;
-
-    ElfW(Shdr) *shdr = reinterpret_cast<ElfW(Shdr) *>(ehdr_addr + ehdr->e_shoff);
-
-    ElfW(Shdr) *shstr_sh = NULL;
-    shstr_sh = &shdr[ehdr->e_shstrndx];
-    char *shstrtab = NULL;
-    shstrtab = (char *)((addr_t)ehdr_addr + shstr_sh->sh_offset);
-
-    for (size_t i = 0; i < ehdr->e_shnum; i++) {
-      if (shdr[i].sh_type == SHT_SYMTAB) {
-        sym_sh = &shdr[i];
-        ctx->sym_sh_ = sym_sh;
-        ctx->symtab_ = (ElfW(Sym) *)(ehdr_addr + shdr[i].sh_offset);
-      } else if (shdr[i].sh_type == SHT_STRTAB && strcmp(shstrtab + shdr[i].sh_name, ".strtab") == 0) {
-        str_sh = &shdr[i];
-        ctx->strtab_ = (const char *)(ehdr_addr + shdr[i].sh_offset);
-      } else if (shdr[i].sh_type == SHT_DYNSYM) {
-        dynsym_sh = &shdr[i];
-        ctx->dynsym_sh_ = dynsym_sh;
-        ctx->dynsymtab_ = (ElfW(Sym) *)(ehdr_addr + shdr[i].sh_offset);
-      } else if (shdr[i].sh_type == SHT_STRTAB && strcmp(shstrtab + shdr[i].sh_name, ".dynstr") == 0) {
-        dynstr_sh = &shdr[i];
-        ctx->dynstrtab_ = (const char *)(ehdr_addr + shdr[i].sh_offset);
-      }
-    }
-  }
-
-  return 0;
+};
+std::vector<Image> Images() {
+  std::vector<Image> images;
+  dl_iterate_phdr(
+      [](dl_phdr_info *info, size_t, void *context) {
+        if (info->dlpi_name && *info->dlpi_name)
+          static_cast<std::vector<Image> *>(context)->push_back(
+              {info->dlpi_addr, info->dlpi_name, {info->dlpi_phdr, info->dlpi_phdr + info->dlpi_phnum}});
+        return 0;
+      },
+      &images);
+  return images;
 }
-
-static void *iterate_symbol_table_impl(const char *symbol_name, ElfW(Sym) * symtab, const char *strtab, int count) {
-  for (int i = 0; i < count; ++i) {
-    ElfW(Sym) *sym = symtab + i;
-    const char *symbol_name_ = strtab + sym->st_name;
-    if (strcmp(symbol_name_, symbol_name) == 0) {
-      return (void *)sym->st_value;
-    }
-  }
-  return NULL;
+bool Match(const std::string &name, const std::string &path) {
+  const auto slash = path.find_last_of('/');
+  return name == path ||
+         (name.find('/') == std::string::npos && name == path.substr(slash == std::string::npos ? 0 : slash + 1));
 }
-
-void *elf_ctx_iterate_symbol_table(elf_ctx_t *ctx, const char *symbol_name) {
-  void *result = NULL;
-  if (ctx->symtab_ && ctx->strtab_) {
-    size_t count = ctx->sym_sh_->sh_size / sizeof(ElfW(Sym));
-    result = iterate_symbol_table_impl(symbol_name, ctx->symtab_, ctx->strtab_, count);
-    if (result)
+void *FileSymbol(const Image &image, const char *name) {
+  const int fd = open(image.path.c_str(), O_RDONLY | O_CLOEXEC);
+  if (fd < 0)
+    return nullptr;
+  struct Close {
+    int fd;
+    ~Close() {
+      close(fd);
+    }
+  } close_fd{fd};
+  struct stat status{};
+  // Reading into owned storage also avoids SIGBUS if the backing file is truncated.
+  if (fstat(fd, &status) || status.st_size <= 0 || uint64_t(status.st_size) > 256 * 1024 * 1024)
+    return nullptr;
+  std::vector<uint8_t> bytes(static_cast<size_t>(status.st_size));
+  size_t cursor = 0;
+  while (cursor < bytes.size()) {
+    const auto length = read(fd, bytes.data() + cursor, bytes.size() - cursor);
+    if (length < 0 && errno == EINTR)
+      continue;
+    if (length <= 0)
+      return nullptr;
+    cursor += static_cast<size_t>(length);
+  }
+  uintptr_t offset = 0;
+  if (!dobby::FindFileSymbol(bytes.data(), bytes.size(), name, offset) || offset > UINTPTR_MAX - image.base)
+    return nullptr;
+  const auto address = image.base + offset;
+  return image.Contains(address) ? reinterpret_cast<void *>(address) : nullptr;
+}
+void *Resolve(const char *image_name, const char *symbol_name, bool exported) {
+  if (!symbol_name || !*symbol_name || (image_name && !*image_name)) {
+    DobbySetError(DOBBY_ERROR_INVALID_ARGUMENT);
+    return nullptr;
+  }
+  InternalLoaderScope scope;
+  if (!image_name && exported) {
+    if (void *result = dlsym(RTLD_DEFAULT, symbol_name)) {
+      DobbySetError(DOBBY_ERROR_NONE);
       return result;
-  }
-
-  if (ctx->dynsymtab_ && ctx->dynstrtab_) {
-    size_t count = ctx->dynsym_sh_->sh_size / sizeof(ElfW(Sym));
-    result = iterate_symbol_table_impl(symbol_name, ctx->dynsymtab_, ctx->dynstrtab_, count);
-    if (result)
-      return result;
-  }
-  return NULL;
-}
-
-void *resolve_elf_internal_symbol(const char *library_name, const char *symbol_name) {
-  void *result = NULL;
-
-  if (library_name) {
-    RuntimeModule module = ProcessRuntime::getModule(library_name);
-
-    if (module.load_address) {
-      auto mmapFileMng = MmapFileManager(module.path);
-      auto file_mem = mmapFileMng.map();
-
-      elf_ctx_t ctx;
-      memset(&ctx, 0, sizeof(elf_ctx_t));
-      if (file_mem) {
-        elf_ctx_init(&ctx, file_mem);
-        result = elf_ctx_iterate_symbol_table(&ctx, symbol_name);
-      }
-
-      if (result)
-        result = (void *)((addr_t)result + (addr_t)module.load_address - ((addr_t)file_mem - (addr_t)ctx.load_bias));
     }
   }
-
-  if (!result) {
-    auto ProcessModuleMap = ProcessRuntime::getModuleMap();
-    for (auto module : ProcessModuleMap) {
-
-      if (module.load_address) {
-        auto mmapFileMng = MmapFileManager(module.path);
-        auto file_mem = mmapFileMng.map();
-
-        elf_ctx_t ctx;
-        memset(&ctx, 0, sizeof(elf_ctx_t));
-        if (file_mem) {
-          elf_ctx_init(&ctx, file_mem);
-          result = elf_ctx_iterate_symbol_table(&ctx, symbol_name);
+  std::string selected = image_name ? image_name : "";
+  if (image_name && strchr(image_name, '/')) {
+    std::unique_ptr<char, decltype(&free)> canonical(realpath(image_name, nullptr), &free);
+    if (canonical)
+      selected = canonical.get();
+  }
+  const auto images = Images();
+  size_t matches = 0;
+  if (image_name) {
+    for (const auto &image : images)
+      matches += Match(selected, image.path);
+    if (matches != 1) {
+      DobbySetError(matches ? DOBBY_ERROR_CONFLICT : DOBBY_ERROR_NOT_FOUND);
+      return nullptr;
+    }
+  }
+  for (const auto &snapshot : images) {
+    auto image = snapshot;
+    if (image_name && !Match(selected, image.path))
+      continue;
+    void *pin = dlopen(image.path.c_str(), RTLD_NOW | RTLD_NOLOAD);
+    struct Close {
+      void *pin;
+      ~Close() {
+        if (pin)
+          dlclose(pin);
+      }
+    } close_pin{pin};
+    // The linker is process-lifetime but is not a dlopen-able shared library.
+    const bool linker = image.path == "/system/bin/linker" || image.path == "/system/bin/linker64" ||
+                        image.path == "/apex/com.android.runtime/bin/linker" ||
+                        image.path == "/apex/com.android.runtime/bin/linker64";
+    if (!pin && !linker)
+      continue;
+    if (pin) {
+      bool refreshed = false;
+      for (const auto &current : Images())
+        if (current.path == image.path) {
+          image = current;
+          refreshed = true;
+          break;
         }
-
-        if (result)
-          result = (void *)((addr_t)result + (addr_t)module.load_address - ((addr_t)file_mem - (addr_t)ctx.load_bias));
-      }
-
-      if (result)
-        break;
+      if (!refreshed)
+        continue;
     }
-  }
-  return result;
-}
-
-// impl at "android_restriction.cc"
-extern std::vector<void *> linker_get_solist();
-
-PUBLIC void *DobbySymbolResolver(const char *image_name, const char *symbol_name_pattern) {
-  void *result = NULL;
-
-#if 0
-  auto solist = linker_get_solist();
-  for (auto soinfo : solist) {
-    uintptr_t handle = linker_soinfo_to_handle(soinfo);
-    if (image_name == NULL || strstr(linker_soinfo_get_realpath(soinfo), image_name) != 0) {
-      result = dlsym((void *)handle, symbol_name_pattern);
-      if (result)
+    if (pin && exported) {
+      if (void *result = dlsym(pin, symbol_name); result && image.Contains(reinterpret_cast<uintptr_t>(result))) {
+        DobbySetError(DOBBY_ERROR_NONE);
         return result;
+      }
+    }
+    if (void *result = FileSymbol(image, symbol_name)) {
+      DobbySetError(DOBBY_ERROR_NONE);
+      return result;
     }
   }
-#endif
-  result = dlsym(RTLD_DEFAULT, symbol_name_pattern);
-  if (result)
-    return result;
-
-  result = resolve_elf_internal_symbol(image_name, symbol_name_pattern);
-  return result;
+  DobbySetError(DOBBY_ERROR_NOT_FOUND);
+  return nullptr;
+}
+} // namespace
+void *resolve_elf_internal_symbol(const char *image, const char *symbol) {
+  return Resolve(image, symbol, false);
+}
+PUBLIC void *DobbySymbolResolver(const char *image, const char *symbol) {
+  return Resolve(image, symbol, true);
+}
+PUBLIC int DobbyHookByName(const char *image, const char *symbol, void *replacement, void **original) {
+  if (!replacement)
+    return DobbyFailure(DOBBY_ERROR_INVALID_ARGUMENT);
+  void *address = DobbySymbolResolver(image, symbol);
+  return address ? DobbyHook(address, replacement, original) : RS_FAILED;
 }
