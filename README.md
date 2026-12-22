@@ -1,51 +1,45 @@
+
 # Dobby for Android
 
-Current library version: **1.1.0** (struct API version: **1**).
+[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)](https://developer.android.com/)
+[![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/23.html)
+[![CMake](https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white)](https://cmake.org/)
 
-An Android-focused fork of [Dobby](https://github.com/jmpews/Dobby), a runtime
-hook framework for **arm64-v8a, armeabi-v7a, x86 and x86_64**. It builds a static
-library by default, with a shared-library option, using C++23/C23.
+An Android-focused fork of [Dobby](https://github.com/jmpews/Dobby), a runtime hooking framework for **ARM64, ARMv7, x86, and x86-64**.
 
-- Inline hooks, staged prepare/commit and register-context instrumentation.
-- Automatic ARM64 near trampolines for short methods, with conservative fallback checks.
-- Versioned per-hook options, target analysis, patch coordination and batch rollback.
-- ELF PLT/GOT import hooks with version selection/slot inspection, module pins and removable callbacks.
-- Thread-local diagnostics, runtime capabilities, hook inspection and resource teardown.
-- Capstone/Unicorn differential relocation tests, seeded fuzzing/replay and an optional benchmark.
-- Deferred module hooks, guarded symbol/offset resolution, structured diagnostics and Android packed imports.
-- Optional ELF symbol resolution, linker-load callbacks and Bionic linker integration.
-- CMake `Dobby::dobby` target and installable `find_package(Dobby CONFIG)` package.
+**Library Version:** `1.1.0` · **Struct API Version:** `1`
 
-## Build
+> [!WARNING]
+> This repository contains Android-specific modifications and is not guaranteed to be fully compatible with the original Dobby API or behavior.
+>
+> For production use or maximum compatibility, prefer the [official Dobby repository](https://github.com/jmpews/Dobby) and its [official releases](https://github.com/jmpews/Dobby/releases). Use a stable release rather than an unverified development build.
+>
+> This fork is intended for users who specifically need its additional Android features. Runtime compatibility and stability may vary depending on the device, Android version, and target architecture.
 
-Use CMake 3.22+ and a C++23-capable Android NDK (r26 or newer; validation uses r29):
+## Features
 
-```sh
-export ANDROID_NDK_HOME=/path/to/android-ndk
-python3 scripts/build-android.py --abi all --prefab
-```
+- Inline hooking with staged prepare/commit operations.
+- ARM64 near trampolines and instruction relocation.
+- ELF PLT/GOT import hooking with symbol-version support.
+- Deferred module hooks and guarded symbol/offset resolution.
+- Runtime capabilities, hook inspection, and structured diagnostics.
+- Batch patch coordination, rollback, and resource cleanup.
+- Optional Bionic linker integration and Android packed-import support.
+- Capstone/Unicorn differential tests, fuzzing, and optional benchmarks.
+- Static and shared library builds with CMake package support.
 
-Outputs use canonical Android ABI names, for example
-`build-output/release/static/android/arm64-v8a/libdobby.a` and
-`build-output/release/static/android/armeabi-v7a/libdobby.a`.
-Use `--library shared`, `--configuration Debug`, or `--tests` as needed.
+## Libraries & References
 
-
-See [build and device tests](docs/build-documentation.md),
-[API and migration guide](docs/api.md), [plugin lifecycle and usage](docs/plugins.md), [engine guide](docs/engine.md), [verification matrix](docs/compatibility.md),
-and the public [header](include/dobby.h).
-Android is the supported release target. The Linux CMake path is only a local
-development convenience; POSIX/Linux implementation files are required by Android.
-
-Install/remove hooks at a safe point when other threads are not executing the
-patched bytes. A successful build alone does not establish runtime compatibility
-with every Android version, page size, BTI/PAC configuration or IL2CPP prologue.
+- [Dobby](https://github.com/jmpews/Dobby) — Original runtime hooking framework.
+- [Capstone](https://github.com/capstone-engine/capstone) — Instruction disassembly.
+- [Unicorn](https://github.com/unicorn-engine/unicorn) — CPU emulation and testing.
+- [VIXL](https://github.com/Linaro/vixl) — ARM instruction and code-generation reference.
+- [Frida Gum](https://github.com/frida/frida-gum) — Instrumentation and hooking reference.
+- [MinHook](https://github.com/TsudaKageyu/minhook) — Inline hooking reference.
+- [V8](https://github.com/v8/v8) — Runtime and code-generation reference.
+- [Dart](https://github.com/dart-lang/sdk) — Runtime implementation reference.
+- [Substrate](https://github.com/jevinskie/substrate) — Runtime hooking reference.
 
 ## Credits
 
-Upstream Dobby and its contributors, plus projects that informed its implementation:
-[frida-gum](https://github.com/frida/frida-gum),
-[minhook](https://github.com/TsudaKageyu/minhook),
-[substrate](https://github.com/jevinskie/substrate),
-[V8](https://github.com/v8/v8), [Dart](https://github.com/dart-lang/sdk), and
-[VIXL](https://github.com/Linaro/vixl).
+Built upon [Dobby](https://github.com/jmpews/Dobby). Thanks to its original authors, contributors, and the projects that inspired this implementation.
