@@ -27,6 +27,9 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Module boundary gate in CI | `15527fc` |
 | ELF image parsing extracted and unit-tested | `8d24f56` |
 | Dead legacy helpers removed | `6420283` |
+| Exported-symbol gate in CI | `89284a3` |
+| Cache maintenance scoped to ARM/ARM64 | `3d87cee` |
+| Directory names normalized and nesting flattened | `d3331d1` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
