@@ -39,7 +39,7 @@ private:
 class ExternalReference {
 public:
   explicit ExternalReference(void *address) : address_(address) {
-#if __APPLE__
+#if defined(__APPLE__)
 #if __has_feature(ptrauth_calls)
     address_ = __builtin_ptrauth_strip(address, ptrauth_key_asia);
 #endif

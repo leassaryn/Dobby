@@ -2,13 +2,12 @@
 
 LiteMutableArray *RoutingPluginManager::plugins;
 
-RoutingPluginInterface *RoutingPluginManager::near_branch_trampoline = NULL;
+RoutingPluginInterface *RoutingPluginManager::near_branch_trampoline = nullptr;
 bool RoutingPluginManager::automatic_near_branch = true;
 
-void RoutingPluginManager::registerPlugin(const char *name, RoutingPluginInterface *plugin) {
-  DLOG(0, "register %s plugin", name);
+void RoutingPluginManager::registerPlugin(const char *, RoutingPluginInterface *plugin) {
 
-  if (RoutingPluginManager::plugins == NULL) {
+  if (RoutingPluginManager::plugins == nullptr) {
     RoutingPluginManager::plugins = new LiteMutableArray(8);
   }
 

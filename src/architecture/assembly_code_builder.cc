@@ -5,7 +5,7 @@
 #include "support/dobby_internal.h"
 
 AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromAddress(addr_t address, int size) {
-  AssemblyCodeChunk *result = NULL;
+  AssemblyCodeChunk *result = nullptr;
   result = new AssemblyCodeChunk;
   result->init_region_range(address, size);
   return result;
@@ -16,17 +16,17 @@ AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase
     DobbySetError(DOBBY_ERROR_INVALID_ENCODING);
     return nullptr;
   }
-  AssemblyCodeChunk *result = NULL;
+  AssemblyCodeChunk *result = nullptr;
 
-  CodeBufferBase *buffer = NULL;
+  CodeBufferBase *buffer = nullptr;
   buffer = (CodeBufferBase *)assembler->GetCodeBuffer();
 
   void *realized_address = assembler->GetRealizedAddress();
-  if (realized_address == NULL) {
+  if (realized_address == nullptr) {
     int buffer_size = 0;
     {
       buffer_size = buffer->getSize();
-#if TARGET_ARCH_ARM64 || TARGET_ARCH_ARM
+#if defined(TARGET_ARCH_ARM64) || defined(TARGET_ARCH_ARM)
       // FIXME: need it ? actually ???
       // extra bytes for align needed
       buffer_size += 4;
@@ -35,8 +35,8 @@ AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase
 
     // assembler without specific memory address
     result = allocator->Allocate(0, 0, buffer_size);
-    if (result == NULL)
-      return NULL;
+    if (result == nullptr)
+      return nullptr;
 
     realized_address = (void *)result->raw_instruction_start();
     assembler->SetRealizedAddress(realized_address);

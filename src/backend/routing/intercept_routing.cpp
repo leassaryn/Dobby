@@ -33,7 +33,7 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
   }
   // prologue verification: the target must be set, the trampoline size sane,
   // and (on fixed-width ISAs) a whole number of instructions.
-  if (entry_->patch_address == NULL || tramp_size <= 0) {
+  if (entry_->patch_address == nullptr || tramp_size <= 0) {
     ERROR_LOG("invalid hook target %p / trampoline size %d", entry_->patch_address, tramp_size);
     DobbySetError(DOBBY_ERROR_INVALID_ARGUMENT);
     return false;
@@ -88,7 +88,7 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
   // generate the relocated code
   relocated_.reset(AssemblyCodeBuilder::FinalizeFromAddress(0, 0));
 
-  void *relocate_buffer = NULL;
+  void *relocate_buffer = nullptr;
   relocate_buffer = entry_->patch_address;
 
   GenRelocateCodeAndBranch(relocate_buffer, origin_.get(), relocated_.get(), &MemoryCodeAllocator::Shared());
@@ -124,7 +124,7 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
 }
 
 bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
-  CodeBufferBase *trampoline_buffer = NULL;
+  CodeBufferBase *trampoline_buffer = nullptr;
   if (entry_->needs_bti_prefix)
     src = static_cast<uint8_t *>(src) + 4;
   auto Finish = [&]() {
@@ -164,14 +164,14 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
   }
   // if near branch trampoline plugin enabled
   if (entry_->near_policy == -1 && RoutingPluginManager::near_branch_trampoline) {
-    RoutingPluginInterface *plugin = NULL;
+    RoutingPluginInterface *plugin = nullptr;
     plugin = reinterpret_cast<RoutingPluginInterface *>(RoutingPluginManager::near_branch_trampoline);
     if (plugin->GenerateTrampolineBuffer(this, src, dst) == false) {
       DLOG(0, "Failed enable near branch trampoline plugin");
     }
   }
 
-  if (this->GetTrampolineBuffer() == NULL) {
+  if (this->GetTrampolineBuffer() == nullptr) {
     trampoline_buffer = GenerateNormalTrampolineBuffer((addr_t)src, (addr_t)dst);
     this->SetTrampolineBuffer(std::unique_ptr<CodeBufferBase>(trampoline_buffer));
 
@@ -185,7 +185,7 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
 bool InterceptRouting::Active() {
   if (!is_ready_ || !origin_ || !trampoline_buffer_)
     return false;
-  void *patch_address = NULL;
+  void *patch_address = nullptr;
   patch_address = (void *)origin_->raw_instruction_start();
 
   PatchScope patch(patch_address, origin_->raw_instruction_size(), DOBBY_PATCH_INSTALL);

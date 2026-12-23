@@ -14,6 +14,7 @@ include(cmake/macros.cmake)
 # C++23 / C23 (modern STL). C++23 requires a recent compiler/NDK (>= r26);
 # the project's toolchain and vendored headers are C++17-clean and build
 # without warnings under -std=gnu++23.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 23)
@@ -308,10 +309,28 @@ foreach(_src ${dobby.SOURCE_FILE_LIST} ${dobby.plugin.SOURCE_FILE_LIST})
   list(APPEND dobby.${_module}_SOURCE_LIST ${_src})
 endforeach()
 
+option(DOBBY_STRICT_WARNINGS "Enable the curated warning set for library code" ON)
+set(dobby.WARNING_FLAGS)
+if(DOBBY_STRICT_WARNINGS AND COMPILER.Clang)
+  # Keep the set useful on this codebase: the logging macros and third-party
+  # headers are known sources of language-extension noise, and the
+  # non-virtual destructors in external/xnucxx are documented in modern-cpp.md.
+  set(dobby.WARNING_FLAGS
+    -Wall -Wextra -Wpedantic
+    -Wno-gnu-zero-variadic-macro-arguments
+    -Wno-language-extension-token
+    -Wno-gnu-statement-expression-from-macro-expansion
+    # external/xnucxx containers have non-virtual destructors; the hazard is
+    # documented in docs/modern-cpp.md and the sources are not edited here.
+    -Wno-delete-non-abstract-non-virtual-dtor
+    -Wundef -Wformat=2 -Wimplicit-fallthrough -Wnull-dereference)
+endif()
+
 set(dobby.OBJECT_FILES)
 foreach(_module ${dobby.MODULES})
   if(dobby.${_module}_SOURCE_LIST)
     add_library(dobby_${_module} OBJECT ${dobby.${_module}_SOURCE_LIST})
+    target_compile_options(dobby_${_module} PRIVATE ${dobby.WARNING_FLAGS})
     list(APPEND dobby.OBJECT_FILES $<TARGET_OBJECTS:dobby_${_module}>)
   endif()
 endforeach()

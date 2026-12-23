@@ -24,11 +24,11 @@ static int GetPageProtection(uintptr_t address) {
 #else
   FILE *fp = fopen("/proc/self/maps", "r");
 #endif
-  if (fp == NULL)
+  if (fp == nullptr)
     return -1;
 
   char line[512];
-  while (fgets(line, sizeof(line), fp) != NULL) {
+  while (fgets(line, sizeof(line), fp) != nullptr) {
 #if defined(__aarch64__)
     if (prot >= 0 && strncmp(line, "VmFlags:", 8) == 0) {
 #ifdef PROT_BTI
@@ -69,6 +69,7 @@ bool DobbyIsBtiGuarded(void *address) {
   const int protection = GetPageProtection(reinterpret_cast<uintptr_t>(address));
   return protection >= 0 && (protection & PROT_BTI) != 0;
 #else
+  (void)address;
   return false;
 #endif
 }

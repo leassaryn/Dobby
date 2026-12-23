@@ -176,18 +176,18 @@ static std::vector<RuntimeModule> get_process_map_with_proc_maps() {
 }
 
 #if defined(__LP64__)
-static std::vector<RuntimeModule> get_process_map_with_linker_iterator() {
+[[maybe_unused]] static std::vector<RuntimeModule> get_process_map_with_linker_iterator() {
   std::vector<RuntimeModule> ProcessModuleMap;
 
   static int (*dl_iterate_phdr_ptr)(int (*)(struct dl_phdr_info *, size_t, void *), void *);
   dl_iterate_phdr_ptr = (__typeof(dl_iterate_phdr_ptr))dlsym(RTLD_DEFAULT, "dl_iterate_phdr");
-  if (dl_iterate_phdr_ptr == NULL) {
+  if (dl_iterate_phdr_ptr == nullptr) {
     return ProcessModuleMap;
   }
 
   dl_iterate_phdr_ptr(
-      [](dl_phdr_info *info, size_t size, void *data) {
-        RuntimeModule module = {0};
+      [](dl_phdr_info *info, size_t, void *data) {
+        RuntimeModule module{};
         if (info->dlpi_name && info->dlpi_name[0] == '/')
           strcpy(module.path, info->dlpi_name);
 
@@ -241,9 +241,9 @@ std::vector<RuntimeModule> ProcessRuntimeUtility::GetProcessModuleMap() {
 RuntimeModule ProcessRuntimeUtility::GetProcessModule(const char *name) {
   std::vector<RuntimeModule> ProcessModuleMap = GetProcessModuleMap();
   for (auto module : ProcessModuleMap) {
-    if (strstr(module.path, name) != 0) {
+    if (strstr(module.path, name) != nullptr) {
       return module;
     }
   }
-  return RuntimeModule{0};
+  return RuntimeModule{};
 }

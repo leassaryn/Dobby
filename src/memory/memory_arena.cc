@@ -9,7 +9,7 @@
 #include <pthread.h>
 #endif
 
-LiteMutableArray *MemoryArena::page_chunks = NULL;
+LiteMutableArray *MemoryArena::page_chunks = nullptr;
 pthread_mutex_t MemoryArena::lock_ = PTHREAD_MUTEX_INITIALIZER;
 
 void MemoryArena::Lock() {
@@ -29,17 +29,17 @@ MemoryChunk *MemoryArena::AllocateChunk(int alloc_size, MemoryPermission permiss
     DobbySetError(DOBBY_ERROR_ALLOCATION_FAILED);
     return nullptr;
   }
-  MemoryChunk *result = NULL;
+  MemoryChunk *result = nullptr;
 
   Lock();
 
-  if (page_chunks == NULL) {
+  if (page_chunks == nullptr) {
     page_chunks = new LiteMutableArray(8);
   }
 
   LiteCollectionIterator iter(page_chunks);
-  PageChunk *page = NULL;
-  while ((page = reinterpret_cast<PageChunk *>(iter.getNextObject())) != NULL) {
+  PageChunk *page = nullptr;
+  while ((page = reinterpret_cast<PageChunk *>(iter.getNextObject())) != nullptr) {
     if (page->permission == permission) {
       // check the page remain space is enough for the new chunk
       if ((page->page_cursor + alloc_size) <= ((addr_t)page->page.address + page->page.length)) {
@@ -51,12 +51,12 @@ MemoryChunk *MemoryArena::AllocateChunk(int alloc_size, MemoryPermission permiss
   // alloc a new executable page.
   if (!page) {
     int pageSize = OSMemory::PageSize();
-    void *pageAddress = OSMemory::Allocate(NULL, pageSize, permission);
-    if (pageAddress == NULL) {
+    void *pageAddress = OSMemory::Allocate(nullptr, pageSize, permission);
+    if (pageAddress == nullptr) {
       ERROR_LOG("Failed to alloc page");
       DobbySetError(DOBBY_ERROR_ALLOCATION_FAILED);
       Unlock();
-      return NULL;
+      return nullptr;
     }
 
     PageChunk *newPage = new PageChunk;
@@ -68,7 +68,7 @@ MemoryChunk *MemoryArena::AllocateChunk(int alloc_size, MemoryPermission permiss
     page = newPage;
   }
 
-  MemoryChunk *chunk = NULL;
+  MemoryChunk *chunk = nullptr;
   if (page) {
     chunk = new MemoryChunk;
     chunk->address = (void *)page->page_cursor;

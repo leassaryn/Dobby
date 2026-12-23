@@ -25,7 +25,7 @@ PUBLIC const char *DobbyBuildVersion() {
 
 PUBLIC int DobbyEnumerateHooks(dobby_hook_iterator_t cb, void *userdata) {
   DobbySetError(DOBBY_ERROR_NONE);
-  if (cb == NULL)
+  if (cb == nullptr)
     return DobbyFailure(DOBBY_ERROR_INVALID_ARGUMENT);
 
   Interceptor::SharedInstance()->Iterate(cb, userdata);

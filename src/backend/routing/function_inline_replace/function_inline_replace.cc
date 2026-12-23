@@ -6,7 +6,7 @@ void FunctionInlineReplaceRouting::DispatchRouting() {
   BuildReplaceRouting();
 
   // guard against a failed trampoline generation (e.g. no near code cave)
-  if (trampoline_buffer_ == NULL || trampoline_buffer_->getSize() == 0) {
+  if (trampoline_buffer_ == nullptr || trampoline_buffer_->getSize() == 0) {
     ERROR_LOG("failed to generate trampoline buffer for %p", entry_->target_address);
     return;
   }

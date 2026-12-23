@@ -38,8 +38,8 @@ static inline void __list_del(struct list_head *prev, struct list_head *next) {
 
 static inline void list_del(struct list_head *entry) {
   __list_del(entry->prev, entry->next);
-  entry->next = NULL;
-  entry->prev = NULL;
+  entry->next = nullptr;
+  entry->prev = nullptr;
 }
 
 #define list_entry(ptr, type, member) container_of(ptr, type, member)

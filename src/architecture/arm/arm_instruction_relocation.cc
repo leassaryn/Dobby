@@ -25,9 +25,7 @@ typedef struct ReloMapEntry {
 } ReloMapEntry;
 
 static bool is_thumb2(uint32_t instr) {
-  uint16_t inst1, inst2;
-  inst1 = instr & 0x0000ffff;
-  inst2 = (instr & 0xffff0000) >> 16;
+  const uint16_t inst1 = instr & 0x0000ffff;
   // refer: Top level T32 instruction set encoding
   uint32_t op0 = bits(inst1, 13, 15);
   uint32_t op1 = bits(inst1, 11, 12);
@@ -38,15 +36,14 @@ static bool is_thumb2(uint32_t instr) {
   return false;
 }
 
-static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t instr, addr32_t from_pc, addr32_t to_pc,
-                                   addr32_t *execute_state_changed_pc_ptr) {
+static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t instr, addr32_t from_pc, addr32_t /*to_pc*/,
+                                   addr32_t * /*execute_state_changed_pc_ptr*/) {
   bool is_instr_relocated = false;
 #define _ turbo_assembler->
   // top level encoding
-  uint32_t cond, op0, op1;
+  uint32_t cond, op0;
   cond = bits(instr, 28, 31);
   op0 = bits(instr, 25, 27);
-  op1 = bit(instr, 4);
   // Load/Store Word, Unsigned byte (immediate, literal)
   if (cond != 0b1111 && op0 == 0b010) {
     uint32_t P, U, o2, W, o1, Rn, Rt, imm12;
@@ -101,13 +98,12 @@ static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t inst
 
   // Data-processing and miscellaneous instructions
   if (cond != 0b1111 && (op0 & 0b110) == 0b000) {
-    uint32_t op0, op1, op2, op3, op4;
+    uint32_t op0;
     op0 = bit(instr, 25);
     // Data-processing immediate
     if (op0 == 1) {
-      uint32_t op0, op1;
+      uint32_t op0;
       op0 = bits(instr, 23, 24);
-      op1 = bits(instr, 20, 21);
       // Integer Data Processing (two register and immediate)
       if ((op0 & 0b10) == 0b00) {
         uint32_t opc, S, Rn;
@@ -177,17 +173,16 @@ static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t inst
 }
 
 // relocate thumb-1 instructions
-static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, LiteMutableArray *thumb_labels,
-                                      int16_t instr, addr32_t from_pc, addr32_t to_pc,
+static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, LiteMutableArray * /*thumb_labels*/,
+                                      int16_t instr, addr32_t from_pc, addr32_t /*to_pc*/,
                                       addr32_t *execute_state_changed_pc_ptr) {
   bool is_instr_relocated = false;
 
   _ AlignThumbNop();
 
-  uint32_t val = 0, op = 0, rt = 0, rm = 0, rn = 0, rd = 0, shift = 0, cond = 0;
-  int32_t offset = 0;
+  uint32_t val = 0, rt = 0, rm = 0, rd = 0;
 
-  int32_t op0 = 0, op1 = 0;
+  int32_t op0 = 0;
   op0 = bits(instr, 10, 15);
   // [F3.2.3 Special data instructions and branch and exchange]
   if (op0 == 0b010001) {
@@ -218,7 +213,7 @@ static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
       // BX
       if (L == 0b0) {
         rm = bits(instr, 3, 6);
-        if (rm == pc.code()) {
+        if (rm == static_cast<uint32_t>(pc.code())) {
           val = from_pc;
           ThumbRelocLabelEntry *label = new ThumbRelocLabelEntry(val, true);
           _ AppendRelocLabelEntry(label);
@@ -231,7 +226,7 @@ static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
       }
       // BLX
       if (L == 0b1) {
-        if (rm == pc.code()) {
+        if (rm == static_cast<uint32_t>(pc.code())) {
           val = from_pc;
           ThumbRelocLabelEntry *label = new ThumbRelocLabelEntry(val, true);
           _ AppendRelocLabelEntry(label);
@@ -278,7 +273,7 @@ static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
 
     _ T2_Ldr(Register::R(rd), label);
 
-    if (pc.code() == rd)
+    if (static_cast<uint32_t>(pc.code()) == rd)
       val += 1;
     is_instr_relocated = true;
   }
@@ -314,7 +309,6 @@ static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
     uint16_t i = bit(instr, 9);
     uint32_t offset = (i << 6) | (imm5 << 1);
     val = from_pc + offset;
-    rn = bits(instr, 0, 2);
 
     ThumbRelocLabelEntry *label = new ThumbRelocLabelEntry(val + 1, true);
     _ AppendRelocLabelEntry(label);
@@ -354,8 +348,8 @@ static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
   }
 }
 
-static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, LiteMutableArray *thumb_labels,
-                                      thumb1_inst_t inst1, thumb1_inst_t inst2, addr32_t from_pc, addr32_t to_pc) {
+static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, LiteMutableArray * /*thumb_labels*/,
+                                      thumb1_inst_t inst1, thumb1_inst_t inst2, addr32_t from_pc, addr32_t /*to_pc*/) {
 
   bool is_instr_relocated = false;
 
@@ -755,7 +749,7 @@ static bool reloc_label_fixup(AssemblyCodeChunk *origin, LiteMutableArray *relo_
   addr32_t origin_instr_start = origin->raw_instruction_start();
   addr32_t origin_instr_end = origin_instr_start + origin->raw_instruction_size();
 
-  LiteMutableArray *labels = NULL;
+  LiteMutableArray *labels = nullptr;
   labels = thumb_turbo_assembler->GetLabels();
   if (labels) {
     for (size_t i = 0; i < labels->getCount(); i++) {
@@ -811,7 +805,7 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
   TurboAssembler arm_turbo_assembler_(0, code_buffer.get());
 #define arm_ arm_turbo_assembler_.
 
-  Assembler *curr_assembler_ = NULL;
+  Assembler *curr_assembler_ = nullptr;
 
   AssemblyCodeChunk origin_chunk;
   origin_chunk.init_region_range(origin->raw_instruction_start(), origin->raw_instruction_size());
@@ -935,7 +929,7 @@ relocate_remain:
       return;
     }
 
-    AssemblyCodeChunk *code = NULL;
+    AssemblyCodeChunk *code = nullptr;
     code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(curr_assembler_, allocator);
     delete cchunk;
     if (!code)

@@ -10,7 +10,7 @@ void DynamicBinaryInstrumentRouting::DispatchRouting() {
   BuildDynamicBinaryInstrumentRouting();
 
   // guard against a failed trampoline generation (e.g. no near code cave)
-  if (trampoline_buffer_ == NULL || trampoline_buffer_->getSize() == 0) {
+  if (trampoline_buffer_ == nullptr || trampoline_buffer_->getSize() == 0) {
     ERROR_LOG("failed to generate trampoline buffer for %p", entry_->instruction_address);
     return;
   }
@@ -25,7 +25,7 @@ void DynamicBinaryInstrumentRouting::BuildDynamicBinaryInstrumentRouting() {
   ClosureTrampolineEntry *closure_trampoline;
 
   void *handler = (void *)instrument_routing_dispatch;
-#if __APPLE__
+#if defined(__APPLE__)
 #if __has_feature(ptrauth_calls)
   handler = __builtin_ptrauth_strip(handler, ptrauth_key_asia);
 #endif

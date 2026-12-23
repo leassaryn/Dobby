@@ -56,6 +56,9 @@ typedef struct thread_handle_t {
 } thread_handle_t;
 
 void ThreadInterface::SetName(const char *name) {
+#if !defined(__DragonFly__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__APPLE__)
+  (void)name;
+#endif
 #if defined(__DragonFly__) || defined(__FreeBSD__) || defined(__OpenBSD__)
   pthread_set_name_np(pthread_self(), name);
 #elif defined(__APPLE__)
@@ -79,7 +82,7 @@ static void *thread_handler_wrapper(void *ctx) {
   return nullptr;
 }
 
-bool ThreadInterface::Create(ThreadInterface::Delegate *delegate, ThreadHandle *handle) {
+bool ThreadInterface::Create(ThreadInterface::Delegate *delegate, ThreadHandle *) {
   thread_handle_t *handle_impl = new thread_handle_t;
 
   int err = 0;
@@ -138,7 +141,7 @@ void *OSMemory::Allocate(void *address, int size, MemoryPermission access) {
   // of silently clobbering an existing mapping (MAP_FIXED would). On kernels
   // that do not implement it (EINVAL/ENOSYS) fall back to treating the address
   // as a hint only, which still never clobbers existing memory.
-  if (address != NULL) {
+  if (address != nullptr) {
 #if defined(__linux__) && defined(MAP_FIXED_NOREPLACE)
     result = mmap(address, size, prot, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, kMmapFd, kMmapFdOffset);
     if (result == MAP_FAILED && (errno == EINVAL || errno == ENOSYS)) {
@@ -148,7 +151,7 @@ void *OSMemory::Allocate(void *address, int size, MemoryPermission access) {
     result = mmap(address, size, prot, MAP_PRIVATE | MAP_ANONYMOUS, kMmapFd, kMmapFdOffset);
 #endif
   } else {
-    result = mmap(NULL, size, prot, MAP_PRIVATE | MAP_ANONYMOUS, kMmapFd, kMmapFdOffset);
+    result = mmap(nullptr, size, prot, MAP_PRIVATE | MAP_ANONYMOUS, kMmapFd, kMmapFdOffset);
   }
 
   if (result == MAP_FAILED)
@@ -211,6 +214,12 @@ void OSPrint::Print(const char *format, ...) {
   va_end(args);
 }
 
+// The format string is forwarded from the variadic callers above, so it can
+// never be a literal here; callers are checked at their own call sites.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wformat-nonliteral"
+#endif
 void OSPrint::VPrint(const char *format, va_list args) {
 #if defined(ANDROID) && !defined(ANDROID_LOG_STDOUT)
   __android_log_vprint(ANDROID_LOG_INFO, ANDROID_LOG_TAG, format, args);
@@ -218,6 +227,9 @@ void OSPrint::VPrint(const char *format, va_list args) {
   vprintf(format, args);
 #endif
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 void OSPrint::PrintError(const char *format, ...) {
   va_list args;
@@ -226,6 +238,10 @@ void OSPrint::PrintError(const char *format, ...) {
   va_end(args);
 }
 
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wformat-nonliteral"
+#endif
 void OSPrint::VPrintError(const char *format, va_list args) {
 #if defined(ANDROID) && !defined(ANDROID_LOG_STDOUT)
   __android_log_vprint(ANDROID_LOG_ERROR, LOG_TAG, format, args);
@@ -233,3 +249,6 @@ void OSPrint::VPrintError(const char *format, va_list args) {
   vfprintf(stderr, format, args);
 #endif
 }
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif

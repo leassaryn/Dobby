@@ -279,7 +279,7 @@ public:
   }
 
   void ClearCodeBuffer() {
-    buffer_ = NULL;
+    buffer_ = nullptr;
   }
 
 public:
@@ -419,7 +419,7 @@ public:
     buffer_->Emit32(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(function.address())));
   }
 
-  void Move32Immeidate(Register rd, const Operand &x, Condition cond = AL) {
+  void Move32Immeidate(Register, const Operand &, Condition = AL) {
   }
 
   // ================================================================

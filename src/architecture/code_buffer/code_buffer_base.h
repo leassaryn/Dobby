@@ -15,6 +15,8 @@ public:
   CodeBufferBase(int size) : LiteMutableBuffer(size) {
   }
 
+  virtual ~CodeBufferBase() = default;
+
 public:
   virtual CodeBufferBase *Copy();
 

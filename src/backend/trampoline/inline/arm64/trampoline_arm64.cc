@@ -35,7 +35,7 @@ CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
     DLOG(0, "Trampoline use [Ldr, Br, Label] combine");
   }
 
-  CodeBufferBase *result = NULL;
+  CodeBufferBase *result = nullptr;
   result = turbo_assembler_.GetCodeBuffer()->Copy();
   return result;
 }

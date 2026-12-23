@@ -132,11 +132,10 @@ static inline int decode_rd(uint32_t instr) {
 
 void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated,
                               CodeAllocator *allocator) {
-  TurboAssembler turbo_assembler_(0);
+  TurboAssembler turbo_assembler_(nullptr);
 #define _ turbo_assembler_.
 
   uint64_t curr_orig_pc = origin->raw_instruction_start();
-  uint64_t curr_relo_pc = relocated->raw_instruction_start();
 
   // Resolve internal branches only after all instruction offsets and the final
   // executable address are known. Forward branches cannot be resolved in one pass.
@@ -170,8 +169,6 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
       DobbySetError(DOBBY_ERROR_UNSUPPORTED_INSTRUCTION);
       return;
     }
-    int last_relo_offset = turbo_assembler_.GetCodeBuffer()->getSize();
-
     // record relocated address for this origin instruction (before expanding it)
     {
       origin_to_offset[static_cast<addr_t>(curr_orig_pc)] = turbo_assembler_.pc_offset();
@@ -334,17 +331,6 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
     // Move to next instruction
     curr_orig_pc += 4;
     buffer_cursor += 4;
-
-#if 0
-    {
-      // 1 orignal instrution => ? relocated instruction
-      int relo_offset = turbo_assembler_.GetCodeBuffer()->getSize();
-      int relo_len    = relo_offset - last_relo_offset;
-      curr_relo_pc += relo_len;
-    }
-#endif
-
-    curr_relo_pc = relocated->raw_instruction_start() + turbo_assembler_.pc_offset();
   }
 
 #if 0

@@ -114,7 +114,7 @@ int Interceptor::GetHookEntryCount() {
 }
 
 void Interceptor::Iterate(HookEntryIterator cb, void *userdata) {
-  if (cb == NULL)
+  if (cb == nullptr)
     return;
 
   std::vector<void *> addresses;

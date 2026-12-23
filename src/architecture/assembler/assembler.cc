@@ -39,15 +39,15 @@ const void *ExternalReference::address() {
 AssemblerBase::AssemblerBase(void *address) {
   realized_address_ = address;
 
-  buffer_ = NULL;
+  buffer_ = nullptr;
 
-  if (realized_address_ != NULL) {
+  if (realized_address_ != nullptr) {
     DLOG(0, "[assembler] Create fixed address at %p", realized_address_);
   }
 }
 
 AssemblerBase::~AssemblerBase() {
-  buffer_ = NULL;
+  buffer_ = nullptr;
 }
 
 // TODO: mov to x64
@@ -72,10 +72,10 @@ void *AssemblerBase::GetRealizedAddress() {
   return realized_address_;
 }
 
-void AssemblerBase::FlushICache(addr_t start, int size) {
+void AssemblerBase::FlushICache(addr_t, int) {
 }
 
-void AssemblerBase::FlushICache(addr_t start, addr_t end) {
+void AssemblerBase::FlushICache(addr_t, addr_t) {
 }
 
 } // namespace zz

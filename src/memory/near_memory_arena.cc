@@ -108,16 +108,16 @@ MemoryChunk *NearMemoryArena::AllocateChunk(addr_t position, size_t alloc_range,
     return nullptr;
   Lock();
 
-  if (page_chunks == NULL) {
+  if (page_chunks == nullptr) {
     page_chunks = new LiteMutableArray(NEAR_PAGE_ARRAYLEN);
   }
 
 search_once_more:
   LiteCollectionIterator iter(NearMemoryArena::page_chunks);
-  PageChunk *page = NULL;
-  while ((page = reinterpret_cast<PageChunk *>(iter.getNextObject())) != NULL) {
+  PageChunk *page = nullptr;
+  while ((page = reinterpret_cast<PageChunk *>(iter.getNextObject())) != nullptr) {
     if (page->permission == permission) {
-      if (llabs((intptr_t)(page->page_cursor - position)) < alloc_range) {
+      if (llabs((intptr_t)(page->page_cursor - position)) < (intptr_t)alloc_range) {
         if ((page->page_cursor + alloc_size) <= ((addr_t)page->page.address + page->page.length)) {
           break;
         }
@@ -125,7 +125,7 @@ search_once_more:
     }
   }
 
-  MemoryChunk *chunk = NULL;
+  MemoryChunk *chunk = nullptr;
   if (page) {
     chunk = new MemoryChunk;
     chunk->address = (void *)page->page_cursor;
@@ -147,7 +147,7 @@ search_once_more:
   // Zero-filled bytes in somebody else's mapping are not free storage. If no
   // owned page is available, let the routing layer fail or select a safe fallback.
   Unlock();
-  return NULL;
+  return nullptr;
 }
 
 size_t NearMemoryArena::RetainedBytes() {

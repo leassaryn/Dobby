@@ -55,7 +55,8 @@ void TryInstall(uint64_t id, Deferred &entry) {
   if (resolved != RS_SUCCESS) {
     entry.error = resolve_error;
   } else {
-    DobbyHookInfo existing{sizeof(existing)};
+    DobbyHookInfo existing{};
+    existing.struct_size = sizeof(existing);
     if (DobbyQueryHook(entry.target, &existing) == RS_SUCCESS) {
       entry.error = DOBBY_ERROR_CONFLICT;
     } else if (DobbyPrepareEx(entry.target, entry.replacement, &entry.original, &entry.options) != RS_SUCCESS) {
@@ -196,7 +197,8 @@ PUBLIC int DobbyCancelDeferredHook(DobbyDeferredHandle handle) {
     auto &e = *it->second;
     e.cancelling = true;
     if (e.original) {
-      DobbyHookInfo info{sizeof(info)};
+      DobbyHookInfo info{};
+      info.struct_size = sizeof(info);
       if (DobbyQueryHook(e.target, &info) != RS_SUCCESS || info.replacement != e.replacement ||
           info.original != e.original)
         return DobbyFailure(DOBBY_ERROR_CONFLICT);
@@ -235,7 +237,9 @@ PUBLIC int DobbyQueryPluginState(DobbyPluginState *state) {
   HookOperationGuard guard;
   if (!state || state->struct_size < sizeof(*state) || state->api_version != DOBBY_API_VERSION)
     return DobbyFailure(DOBBY_ERROR_INVALID_ARGUMENT);
-  *state = {sizeof(*state), DOBBY_API_VERSION};
+  *state = {};
+  state->struct_size = sizeof(*state);
+  state->api_version = DOBBY_API_VERSION;
   for (const auto &[id, e] : Entries()) {
     if (e->state == DOBBY_DEFERRED_INSTALLED)
       ++state->deferred_installed;

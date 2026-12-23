@@ -12,7 +12,7 @@
 using namespace zz;
 using namespace zz::arm;
 
-static void *closure_bridge = NULL;
+static void *closure_bridge = nullptr;
 
 void reset_closure_bridge() {
   closure_bridge = nullptr;
@@ -25,7 +25,7 @@ void *get_closure_bridge() {
     return closure_bridge;
 
 // check if enable the inline-assembly closure_bridge_template
-#if ENABLE_CLOSURE_BRIDGE_TEMPLATE
+#ifdef ENABLE_CLOSURE_BRIDGE_TEMPLATE
   extern void closure_bridge_tempate();
   closure_bridge = closure_bridge_template;
 // otherwise, use the Assembler build the closure_bridge

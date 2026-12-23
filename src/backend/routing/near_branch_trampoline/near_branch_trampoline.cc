@@ -19,7 +19,7 @@ PUBLIC void dobby_enable_near_branch_trampoline() {
 PUBLIC void dobby_disable_near_branch_trampoline() {
   HookOperationGuard operation;
   RoutingPluginManager::automatic_near_branch = false;
-  RoutingPluginManager::near_branch_trampoline = NULL;
+  RoutingPluginManager::near_branch_trampoline = nullptr;
 }
 
 #if 0
@@ -36,7 +36,7 @@ extern CodeBufferBase *GenerateNearTrampolineBuffer(InterceptRouting *routing, a
 bool NearBranchTrampolinePlugin::GenerateTrampolineBuffer(InterceptRouting *routing, void *src, void *dst) {
   CodeBufferBase *trampoline_buffer;
   trampoline_buffer = GenerateNearTrampolineBuffer(routing, (addr_t)src, (addr_t)dst);
-  if (trampoline_buffer == NULL)
+  if (trampoline_buffer == nullptr)
     return false;
   routing->SetTrampolineBuffer(std::unique_ptr<CodeBufferBase>(trampoline_buffer));
   return true;

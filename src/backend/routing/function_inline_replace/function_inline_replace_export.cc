@@ -80,7 +80,8 @@ static int Prepare(void *address, void *replace_call, void **origin_call, int ne
   HookEntry *committed = prepared_entry.release();
   route.release();
   Interceptor::SharedInstance()->AddHookEntry(committed);
-  DobbyHookInfo prepared{sizeof(prepared)};
+  DobbyHookInfo prepared{};
+  prepared.struct_size = sizeof(prepared);
   if (DobbyQueryHook(address, &prepared) == RS_SUCCESS)
     DobbyRecordEvent(DOBBY_EVENT_PREPARE, DOBBY_ERROR_NONE, address, prepared.patch_size, prepared.relay ? 1 : 0);
 

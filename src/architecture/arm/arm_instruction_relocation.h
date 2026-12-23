@@ -149,7 +149,7 @@ public:
   void t2_bl(uint32_t imm) {
     EmitThumb2Branch(AL, imm, true);
   }
-  void t2_blx(uint32_t imm) {
+  void t2_blx(uint32_t) {
     UNIMPLEMENTED();
   }
 
@@ -185,7 +185,7 @@ private:
     EmitInt16(0xf85f | U);
     EmitInt16(0x0 | (rt.code() << 12) | imm12);
   }
-  void EmitThumb2LoadStore(bool load, Register rt, const MemOperand x) {
+  void EmitThumb2LoadStore(bool, Register rt, const MemOperand x) {
     if (x.rn().Is(pc)) {
       EmitThumb2LoadLiteral(rt, x);
       return;
@@ -250,7 +250,7 @@ public:
   ThumbTurboAssembler(void *address, CodeBuffer *buffer) : ThumbAssembler(address, buffer) {
   }
 
-  void T1_Ldr(Register rt, ThumbPseudoLabel *label) {
+  void T1_Ldr(Register, ThumbPseudoLabel *) {
     UNREACHABLE();
 
 // t1_ldr: rt can't be PC register

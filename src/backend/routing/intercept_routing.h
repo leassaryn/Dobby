@@ -14,7 +14,7 @@ class InterceptRouting : public HookRouting {
 public:
   InterceptRouting(HookEntry *entry) : entry_(entry) {
     entry->route = this;
-    trampoline_target_ = NULL;
+    trampoline_target_ = nullptr;
     is_ready_ = false;
   }
 

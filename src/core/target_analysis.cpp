@@ -12,7 +12,9 @@ PUBLIC int DobbyAnalyzeTarget(void *target, void *replacement, const DobbyHookOp
       (options && (options->struct_size < sizeof(*options) || options->api_version != DOBBY_API_VERSION ||
                    options->near_policy < DOBBY_NEAR_AUTO || options->near_policy > DOBBY_NEAR_DISABLED)))
     return DobbyFailure(DOBBY_ERROR_INVALID_ARGUMENT);
-  *out = {sizeof(*out), DOBBY_API_VERSION};
+  *out = {};
+  out->struct_size = sizeof(*out);
+  out->api_version = DOBBY_API_VERSION;
   auto fail = [&](DobbyError error) {
     out->reason = error;
     return DobbyFailure(error);

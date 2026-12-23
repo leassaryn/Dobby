@@ -119,11 +119,11 @@ CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
     from = ALIGN(from, 2);
     return generate_thumb_trampoline(from, to);
   }
-  return NULL;
+  return nullptr;
 }
 
-CodeBufferBase *GenerateNearTrampolineBuffer(InterceptRouting *routing, addr_t src, addr_t dst) {
-  return NULL;
+CodeBufferBase *GenerateNearTrampolineBuffer(InterceptRouting *, addr_t, addr_t) {
+  return nullptr;
 }
 
 #endif

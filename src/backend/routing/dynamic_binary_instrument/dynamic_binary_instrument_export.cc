@@ -35,7 +35,7 @@ PUBLIC int DobbyInstrument(void *address, DBICallTy handler) {
       return DobbyFailure(DOBBY_ERROR_CONFLICT);
     }
     DynamicBinaryInstrumentRouting *route = (DynamicBinaryInstrumentRouting *)entry->route;
-    if (route->handler == handler) {
+    if (route->handler == reinterpret_cast<void *>(handler)) {
       // idempotent: already instrumented with the same handler; succeed as a no-op
       return DobbySuccess();
     }

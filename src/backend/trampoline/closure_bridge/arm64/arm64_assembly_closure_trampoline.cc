@@ -26,7 +26,7 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
     return nullptr;
 
 #define _ turbo_assembler_.
-  TurboAssembler turbo_assembler_(0);
+  TurboAssembler turbo_assembler_(nullptr);
 
   PseudoLabel entry_label;
   PseudoLabel forward_bridge_label;

@@ -19,7 +19,7 @@ const char *LinkerPath() {
   const auto api = strtol(sdk, &end, 10);
   if (!end || *end || api < 21)
     return nullptr;
-#if __LP64__
+#if defined(__LP64__)
   return api >= 29 ? "/apex/com.android.runtime/bin/linker64" : "/system/bin/linker64";
 #else
   return api >= 29 ? "/apex/com.android.runtime/bin/linker" : "/system/bin/linker";
@@ -90,7 +90,8 @@ PUBLIC int DobbySetLinkerNamespaceBypass(int enabled) {
                            : nullptr;
   HookOperationGuard guard;
   if (bypass_target) {
-    DobbyHookInfo info{sizeof(info)};
+    DobbyHookInfo info{};
+    info.struct_size = sizeof(info);
     if (DobbyQueryHook(bypass_target, &info) != RS_SUCCESS ||
         info.replacement != reinterpret_cast<void *>(Accessible) || info.original != bypass_original)
       return DobbyFailure(DOBBY_ERROR_CONFLICT);
@@ -106,7 +107,8 @@ PUBLIC int DobbySetLinkerNamespaceBypass(int enabled) {
   void *target = resolved;
   if (!target)
     return RS_FAILED;
-  DobbyHookInfo info{sizeof(info)};
+  DobbyHookInfo info{};
+  info.struct_size = sizeof(info);
   if (DobbyQueryHook(target, &info) == RS_SUCCESS)
     return DobbyFailure(DOBBY_ERROR_CONFLICT);
   if (DobbyPrepare(target, reinterpret_cast<void *>(Accessible), &bypass_original) != RS_SUCCESS)
