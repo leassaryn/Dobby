@@ -1,6 +1,7 @@
 # Release verification report
 
-Date: 2026-12-23. Commit: the tree after the Phase 7 cleanup (`a20a11c`..`67858e2`).
+Date: 2026-12-23. Commit: the tree at `109dbd5` (BTI landing pad fix and
+branch-protection test).
 
 This records what was actually executed for the current tree. It is not a
 performance claim and does not replace the dated evidence in
@@ -34,14 +35,33 @@ All Android configurations in the table were rebuilt from clean CMake targets
 
 | Build | Runs | Passed | Skipped | Failed |
 | --- | --- | --- | --- | --- |
-| Static | 24 | 23 | 1 | 0 |
-| Shared | 24 | 15 | 9 | 0 |
+| Static | 26 | 24 | 2 | 0 |
+| Shared | 26 | 16 | 10 | 0 |
 
-Static skips `dobby_hook_safety_test` on armeabi-v7a (target built for ARM64
-only). Shared skips the tests that use internal runtime symbols
-(`dobby_elf_image_test`, `dobby_elf_symbols_test`, `dobby_memory_arena_test`,
-`dobby_linker_environment_test`) and the ARM64-only safety test; the linker
+Both builds skip `dobby_hook_safety_test` and `dobby_branch_protection_test`
+on armeabi-v7a (targets built for ARM64 only). Shared also skips the tests that
+use internal runtime symbols (`dobby_elf_image_test`, `dobby_elf_symbols_test`,
+`dobby_memory_arena_test`, `dobby_linker_environment_test`); the linker
 callback test still runs in both builds.
+
+## Branch protection
+
+`dobby_branch_protection_test` is compiled with
+`-mbranch-protection=standard`, so the target functions carry real
+compiler-generated BTI/PAC prologues. It hooks an explicit-`bti` leaf, a
+`PACIASP` non-leaf and a naked `bti c; paciasp` entry, and requires the
+public entry, the patched entry and the `original` trampoline to all start
+with a landing pad.
+
+This run had no BTI/PAC hardware (see Environment), so the enforcement checks
+are skipped: the `PROT_BTI` page cases only run when BTI is reported, and
+`--require-bti/--require-pac` would fail. All landing-pad and hook behavior
+checks still ran and passed. On capable hardware, push the static build and run:
+
+```sh
+adb push build/android/release/static/arm64-v8a/dobby_branch_protection_test /data/local/tmp/
+adb shell /data/local/tmp/dobby_branch_protection_test --require-bti --require-pac
+```
 
 ## Optional native ARM64 checks
 
@@ -78,7 +98,9 @@ not a comparison with the baseline fork.
 
 ## Not verified here
 
-- BTI/PAC enforcement and true 16 KB page devices (hardware unavailable).
+- BTI/PAC enforcement (hardware unavailable; the test and its
+  `--require-*` flags are ready for a capable device) and true 16 KB page
+  devices.
 - Debug builds and ASan/UBSan locally (CI covers the Debug matrix).
 - Benchmarks against the baseline fork.
 - Concurrency beyond the registry stress in `dobby_hook_safety_test`.

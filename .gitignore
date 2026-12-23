@@ -80,3 +80,4 @@ xcuserdata/
 /prefab/**/*.h
 /AndroidManifest.xml
 .qwen/
+__pycache__/

@@ -26,7 +26,10 @@ x86, x86_64 and non-ARM platforms are out of scope (removed in `14cb6be`).
 - ARM64 ADRP page granularity remains 4 KB and is intentionally not changed
   to 16 KB.
 - BTI landing pads and PAC signing are supported and preserved by relocation.
-  Devices without BTI/PAC exercise the fallback paths.
+  The public entry keeps a landing pad, and the relocated prologue returned as
+  the `original` pointer always starts with one (`bti c`), because callers
+  reach it through an indirect branch. Devices without BTI/PAC execute those
+  instructions as HINTs.
 
 ## Known limitations
 
@@ -38,6 +41,11 @@ x86, x86_64 and non-ARM platforms are out of scope (removed in `14cb6be`).
   arbitrary external `dlclose` is not intercepted.
 - Protection changes and instruction-cache maintenance are verified on real
   devices only; the emulator harness covers relocation, not memory protection.
+- BTI/PAC *enforcement* is only observable on hardware that implements it.
+  `dobby_branch_protection_test` checks landing pads in the code Dobby
+  produces, and its `PROT_BTI` page case is the part that actually faults
+  without a landing pad; pass `--require-bti --require-pac` on such a device
+  to turn a missing capability into a failure instead of a skip.
 - Concurrency and linker namespace behavior depend on the Android runtime
   version; the test suite runs on the device provided to
   `scripts/run-android-tests.py`.
@@ -51,6 +59,10 @@ python3 scripts/build-android.py --abi all --configuration Release --library sta
 
 # Run on the connected device or locally in Termux
 python3 scripts/run-android-tests.py --build-root build/android/release/static --local
+
+# Strict run on BTI/PAC/16 KB hardware
+python3 scripts/run-android-tests.py --build-root build/android/release/static \
+  --local --require-bti --require-pac --require-16k
 
 # Shared library plus Prefab packaging
 python3 scripts/build-android.py --abi all --configuration Release --library shared --prefab

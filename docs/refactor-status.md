@@ -55,6 +55,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Optional relocation emulator tests repaired and run | `a20a11c` |
 | Shared test build fixed and benchmarked | `67858e2` |
 | Decorative comment separators removed | `fb18629` |
+| Relocated prologue BTI landing pad and branch-protection test | `109dbd5` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
@@ -91,6 +92,10 @@ The graph is now acyclic at module granularity. `architecture` depends only on
   first load segment is executable, so the test now asserts the base resolution and an
   out-of-range rejection.
 - The optional emulator test targets (`DOBBY_BUILD_RELOCATION_EMULATOR_TESTS`)
-  were updated for the `CodeAllocator` signature but cannot be built here without
-  capstone/unicorn and llvm-mc.
+  build and pass on a native ARM64 host with capstone 5.0.9, unicorn 2.1.4,
+  llvm-mc and python3 (`a20a11c`).
+- BTI/PAC enforcement still needs capable hardware; the local device reports
+  BTI=0 and PAC=0. `dobby_branch_protection_test` covers real compiler-generated
+  prologues and the `PROT_BTI` page path, and accepts
+  `--require-bti/--require-pac` as a hard gate.
 - Supported targets and limitations are recorded in `docs/support-matrix.md`.
