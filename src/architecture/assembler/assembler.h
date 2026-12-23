@@ -85,12 +85,6 @@ public:
 
   virtual void SetRealizedAddress(void *address);
 
-  // === CPU Cache ===
-
-  static void FlushICache(addr_t start, int size);
-
-  static void FlushICache(addr_t start, addr_t end);
-
 protected:
   bool valid_ = true;
   CodeBuffer *buffer_;

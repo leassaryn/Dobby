@@ -127,7 +127,6 @@ include_directories(
 set(DOBBY_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   # cpu
-  src/architecture/cpu_feature.cc
   src/architecture/cpu_register.cc
 
   # assembler

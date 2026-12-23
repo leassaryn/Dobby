@@ -128,7 +128,9 @@ permissions. Arenas allocate pages; they never write code.
   set, `dsb ish`, runs `ic ivau` per instruction-cache line unless `DIC` is set,
   and finishes with `isb`.
 - Callers never flush themselves and must not write executable memory around
-  `CodePatch`.
+  `CodePatch`. The architecture and assembler layers expose no cache API at
+  all; `ClearCache` in `memory/exec_memory` is the single owner of cache
+  synchronization for both ABIs.
 - The Unicorn relocation harness runs relocated code in an emulator on the
   host, so it does not exercise hardware cache maintenance.
 ## Application-owned patch coordination

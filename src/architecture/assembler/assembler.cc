@@ -72,10 +72,4 @@ void *AssemblerBase::GetRealizedAddress() {
   return realized_address_;
 }
 
-void AssemblerBase::FlushICache(addr_t, int) {
-}
-
-void AssemblerBase::FlushICache(addr_t, addr_t) {
-}
-
 } // namespace zz
