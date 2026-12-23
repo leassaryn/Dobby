@@ -137,8 +137,8 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   src/architecture/codegen/codegen_${core_arch}.cc
 
   # memory kit
-  src/memory/code_buffer/code_buffer_base.cc
-  src/memory/code_buffer/code_buffer_${arch1}.cc
+  src/architecture/code_buffer/code_buffer_base.cc
+  src/architecture/code_buffer/code_buffer_${arch1}.cc
   src/memory/assembly_code_builder.cc
   src/memory/memory_arena.cc
 
@@ -474,8 +474,8 @@ if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
     src/core/dobby_error.cpp src/runtime/PluginSupport/diagnostics.cpp src/architecture/cpu_register.cc
     src/architecture/assembler/assembler.cc src/architecture/assembler/assembler_arm.cc
     src/architecture/codegen/codegen_arm.cc src/memory/assembly_code_builder.cc
-    src/memory/memory_arena.cc src/memory/code_buffer/code_buffer_base.cc
-    src/memory/code_buffer/code_buffer_arm.cc
+    src/memory/memory_arena.cc src/architecture/code_buffer/code_buffer_base.cc
+    src/architecture/code_buffer/code_buffer_arm.cc
     src/architecture/arm/arm_instruction_relocation.cc
     src/runtime/PlatformUtil/Linux/process_runtime_utility.cc
     src/platform/android/UnifiedInterface/platform_posix.cc

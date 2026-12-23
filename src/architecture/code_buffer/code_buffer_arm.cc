@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include "memory/code_buffer/code_buffer_arm.h"
+#include "architecture/code_buffer/code_buffer_arm.h"
 
 arm_inst_t CodeBuffer::LoadARMInst(int offset) {
   return *reinterpret_cast<arm_inst_t *>(buffer + offset);

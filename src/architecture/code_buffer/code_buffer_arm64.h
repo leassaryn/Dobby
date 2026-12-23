@@ -1,7 +1,7 @@
 #ifndef CODE_BUFFER_ARM64_H
 #define CODE_BUFFER_ARM64_H
 
-#include "memory/code_buffer/code_buffer_base.h"
+#include "architecture/code_buffer/code_buffer_base.h"
 
 typedef int32_t arm64_inst_t;
 

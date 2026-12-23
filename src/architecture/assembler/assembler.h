@@ -1,7 +1,7 @@
 #ifndef CORE_ASSEMBLER_H
 #define CORE_ASSEMBLER_H
 
-#include "memory/code_buffer/code_buffer_base.h"
+#include "architecture/code_buffer/code_buffer_base.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
 

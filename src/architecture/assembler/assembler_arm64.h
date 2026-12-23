@@ -7,7 +7,7 @@
 #include "architecture/arm64/registers_arm64.h"
 #include "architecture/assembler/assembler.h"
 
-#include "memory/code_buffer/code_buffer_arm64.h"
+#include "architecture/code_buffer/code_buffer_arm64.h"
 
 #include "xnucxx/LiteMutableArray.h"
 #include "xnucxx/LiteIterator.h"

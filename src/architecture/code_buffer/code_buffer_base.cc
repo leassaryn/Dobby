@@ -1,4 +1,4 @@
-#include "memory/code_buffer/code_buffer_base.h"
+#include "architecture/code_buffer/code_buffer_base.h"
 
 #include <cstring>
 

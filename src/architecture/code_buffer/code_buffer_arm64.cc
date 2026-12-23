@@ -1,7 +1,7 @@
 #include "support/platform_macro.h"
 #if defined(TARGET_ARCH_ARM64)
 
-#include "memory/code_buffer/code_buffer_arm64.h"
+#include "architecture/code_buffer/code_buffer_arm64.h"
 
 #include <cstring>
 
