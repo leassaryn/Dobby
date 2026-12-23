@@ -3,6 +3,7 @@
 #include "support/diagnostics.h"
 #include <atomic>
 #include <errno.h>
+#include <memory>
 
 thread_local unsigned dobby_internal_loader_depth = 0;
 
@@ -39,12 +40,11 @@ PUBLIC int DobbyCollectRetiredHooks(size_t *released_count) {
     return DobbyFailure(DOBBY_ERROR_BUSY);
   const size_t count = retired_count;
   while (retired_hooks) {
-    HookEntry *entry = retired_hooks;
+    std::unique_ptr<HookEntry> entry(retired_hooks);
     retired_hooks = entry->retired_next;
-    HookRouting *route = entry->route;
+    // The route is owned by its entry and must be destroyed before the entry.
+    std::unique_ptr<HookRouting> route(entry->route);
     route->Destroy();
-    delete route;
-    delete entry;
   }
   retired_count = 0;
   if (released_count)

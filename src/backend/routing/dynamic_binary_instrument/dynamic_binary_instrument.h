@@ -1,6 +1,8 @@
 #ifndef DYNAMIC_BINARY_INSTRUMENT_H
 #define DYNAMIC_BINARY_INSTRUMENT_H
 
+#include <memory>
+
 #include "support/dobby_internal.h"
 #include "core/hook_types.h"
 
@@ -32,9 +34,7 @@ private:
   virtual void BuildDynamicBinaryInstrumentRouting();
 
 private:
-  ClosureTrampolineEntry *closure_trampoline_ = nullptr;
-
-  ;
+  std::unique_ptr<ClosureTrampolineEntry> closure_trampoline_;
 };
 
 #endif

@@ -1,6 +1,8 @@
 #ifndef INTERCEPT_ROUTING_H
 #define INTERCEPT_ROUTING_H
 
+#include <memory>
+
 #include "core/interceptor.h"
 #include "core/hook_routing.h"
 #include "architecture/assembly_code_builder.h"
@@ -12,11 +14,6 @@ class InterceptRouting : public HookRouting {
 public:
   InterceptRouting(HookEntry *entry) : entry_(entry) {
     entry->route = this;
-
-    origin_ = NULL;
-    relocated_ = NULL;
-    trampoline_ = NULL;
-    trampoline_buffer_ = NULL;
     trampoline_target_ = NULL;
     is_ready_ = false;
   }
@@ -34,8 +31,8 @@ public:
   void *GetRelayAddress() const override {
     return trampoline_ ? trampoline_->address : nullptr;
   }
-  void SetRelay(AssemblyCodeChunk *chunk) {
-    trampoline_ = chunk;
+  void SetRelay(std::unique_ptr<AssemblyCodeChunk> chunk) {
+    trampoline_ = std::move(chunk);
   }
 
   virtual bool Active();
@@ -46,12 +43,12 @@ public:
 
   HookEntry *GetHookEntry();
 
-  void SetTrampolineBuffer(CodeBufferBase *buffer) {
-    trampoline_buffer_ = buffer;
+  void SetTrampolineBuffer(std::unique_ptr<CodeBufferBase> buffer) {
+    trampoline_buffer_ = std::move(buffer);
   }
 
   CodeBufferBase *GetTrampolineBuffer() override {
-    return trampoline_buffer_;
+    return trampoline_buffer_.get();
   }
 
   void SetTrampolineTarget(void *address) {
@@ -80,14 +77,14 @@ protected:
 protected:
   HookEntry *entry_;
 
-  AssemblyCodeChunk *origin_;
+  std::unique_ptr<AssemblyCodeChunk> origin_;
 
-  AssemblyCodeChunk *relocated_;
+  std::unique_ptr<AssemblyCodeChunk> relocated_;
 
-  AssemblyCodeChunk *trampoline_;
+  std::unique_ptr<AssemblyCodeChunk> trampoline_;
 
   // trampoline buffer before active
-  CodeBufferBase *trampoline_buffer_;
+  std::unique_ptr<CodeBufferBase> trampoline_buffer_;
 
   void *trampoline_target_;
 

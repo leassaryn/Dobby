@@ -63,7 +63,7 @@ CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *routing, addr
     relay.t2_ldr(pc, MemOperand(pc, 0));
     relay.EmitAddress(to);
     CodeBufferBase *relay_buffer = relay.GetCodeBuffer();
-    AssemblyCodeChunk *chunk = NearMemoryArena::AllocateCodeChunk(src, kRange, relay_buffer->getSize());
+    std::unique_ptr<AssemblyCodeChunk> chunk(NearMemoryArena::AllocateCodeChunk(src, kRange, relay_buffer->getSize()));
     if (!chunk)
       return nullptr;
     const addr_t relay_address = chunk->raw_instruction_start();
@@ -71,10 +71,9 @@ CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *routing, addr
     if ((relay_address & 3) || (relay_offset % 2) || relay_offset < -kRange || relay_offset >= kRange ||
         CodePatch(chunk->address, static_cast<uint8_t *>(relay_buffer->getRawBuffer()),
                   static_cast<uint32_t>(relay_buffer->getSize())) != kMemoryOperationSuccess) {
-      delete chunk;
       return nullptr;
     }
-    routing->SetRelay(chunk);
+    routing->SetRelay(std::move(chunk));
     ThumbTurboAssembler patch(reinterpret_cast<void *>(src));
     patch.t2_b(static_cast<int32_t>(relay_offset));
     return patch.GetCodeBuffer()->Copy();
@@ -94,7 +93,7 @@ CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *routing, addr
   CodeGen codegen(&relay);
   codegen.LiteralLdrBranch(to);
   CodeBufferBase *relay_buffer = relay.GetCodeBuffer();
-  AssemblyCodeChunk *chunk = NearMemoryArena::AllocateCodeChunk(src, kRange, relay_buffer->getSize());
+  std::unique_ptr<AssemblyCodeChunk> chunk(NearMemoryArena::AllocateCodeChunk(src, kRange, relay_buffer->getSize()));
   if (!chunk)
     return nullptr;
   const addr_t relay_address = chunk->raw_instruction_start();
@@ -102,10 +101,9 @@ CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *routing, addr
   if ((relay_address & 3) || (relay_offset % 4) || relay_offset < -kRange || relay_offset >= kRange ||
       CodePatch(chunk->address, static_cast<uint8_t *>(relay_buffer->getRawBuffer()),
                 static_cast<uint32_t>(relay_buffer->getSize())) != kMemoryOperationSuccess) {
-    delete chunk;
     return nullptr;
   }
-  routing->SetRelay(chunk);
+  routing->SetRelay(std::move(chunk));
   TurboAssembler patch(reinterpret_cast<void *>(src));
   patch.b(static_cast<int>(relay_offset));
   return patch.GetCodeBuffer()->Copy();

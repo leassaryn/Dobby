@@ -1,3 +1,5 @@
+#include <memory>
+
 #include "support/dobby_internal.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
@@ -41,13 +43,13 @@ PUBLIC int DobbyInstrument(void *address, DBICallTy handler) {
     return DobbyFailure(DOBBY_ERROR_CONFLICT);
   }
 
-  entry = new HookEntry();
-  entry->id = Interceptor::SharedInstance()->GetHookEntryCount();
-  entry->type = kDynamicBinaryInstrument;
-  entry->near_policy = -1;
-  entry->instruction_address = address;
+  auto prepared_entry = std::make_unique<HookEntry>();
+  prepared_entry->id = Interceptor::SharedInstance()->GetHookEntryCount();
+  prepared_entry->type = kDynamicBinaryInstrument;
+  prepared_entry->near_policy = -1;
+  prepared_entry->instruction_address = address;
 
-  DynamicBinaryInstrumentRouting *route = new DynamicBinaryInstrumentRouting(entry, (void *)handler);
+  auto route = std::make_unique<DynamicBinaryInstrumentRouting>(prepared_entry.get(), (void *)handler);
   route->Prepare();
   route->DispatchRouting();
 
@@ -55,8 +57,6 @@ PUBLIC int DobbyInstrument(void *address, DBICallTy handler) {
   if (!route->IsReady()) {
     ERROR_LOG("failed to prepare instrument for %p", address);
     route->Destroy();
-    delete route;
-    delete entry;
     if (DobbyGetLastError() == DOBBY_ERROR_NONE)
       DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);
     return RS_FAILED;
@@ -64,13 +64,13 @@ PUBLIC int DobbyInstrument(void *address, DBICallTy handler) {
 
   if (!route->Commit()) {
     route->Destroy();
-    delete route;
-    delete entry;
     if (DobbyGetLastError() == DOBBY_ERROR_NONE)
       DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);
     return RS_FAILED;
   }
-  Interceptor::SharedInstance()->AddHookEntry(entry);
+  HookEntry *committed = prepared_entry.release();
+  route.release();
+  Interceptor::SharedInstance()->AddHookEntry(committed);
 
   return RS_SUCCESS;
 }

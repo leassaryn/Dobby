@@ -32,8 +32,8 @@ void DynamicBinaryInstrumentRouting::BuildDynamicBinaryInstrumentRouting() {
 #endif
 
   closure_trampoline = ClosureTrampoline::CreateClosureTrampoline(entry_, handler);
-  closure_trampoline_ = closure_trampoline;
-  if (!closure_trampoline)
+  closure_trampoline_.reset(closure_trampoline);
+  if (!closure_trampoline_)
     return;
   this->SetTrampolineTarget(closure_trampoline->address);
   DLOG(0, "[closure bridge] Carry data %p ", entry_);
@@ -49,7 +49,6 @@ void *DynamicBinaryInstrumentRouting::GetTrampolineTarget() {
 }
 #endif
 void DynamicBinaryInstrumentRouting::Destroy() {
-  delete closure_trampoline_;
-  closure_trampoline_ = nullptr;
+  closure_trampoline_.reset();
   InterceptRouting::Destroy();
 }

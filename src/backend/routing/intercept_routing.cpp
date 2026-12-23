@@ -83,29 +83,25 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
   }
 #endif
   // generate original code
-  AssemblyCodeChunk *origin = NULL;
-  origin = AssemblyCodeBuilder::FinalizeFromAddress((addr_t)entry_->patch_address, tramp_size);
-  origin_ = origin;
+  origin_.reset(AssemblyCodeBuilder::FinalizeFromAddress((addr_t)entry_->patch_address, tramp_size));
 
   // generate the relocated code
-  AssemblyCodeChunk *relocated = NULL;
-  relocated = AssemblyCodeBuilder::FinalizeFromAddress(0, 0);
-  relocated_ = relocated;
+  relocated_.reset(AssemblyCodeBuilder::FinalizeFromAddress(0, 0));
 
   void *relocate_buffer = NULL;
   relocate_buffer = entry_->patch_address;
 
-  GenRelocateCodeAndBranch(relocate_buffer, origin, relocated, &MemoryCodeAllocator::Shared());
-  if (relocated->raw_instruction_start() == 0) {
+  GenRelocateCodeAndBranch(relocate_buffer, origin_.get(), relocated_.get(), &MemoryCodeAllocator::Shared());
+  if (relocated_->raw_instruction_start() == 0) {
     if (DobbyGetLastError() == DOBBY_ERROR_NONE)
       DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);
     return false;
   }
 
   // set the relocated instruction address
-  entry_->relocated_origin_instructions = (void *)relocated->raw_instruction_start();
-  DLOG(0, "[insn relocate] origin %p - %d", origin->raw_instruction_start(), origin->raw_instruction_size());
-  DLOG(0, "[insn relocate] relocated %p - %d", relocated->raw_instruction_start(), relocated->raw_instruction_size());
+  entry_->relocated_origin_instructions = (void *)relocated_->raw_instruction_start();
+  DLOG(0, "[insn relocate] origin %p - %d", origin_->raw_instruction_start(), origin_->raw_instruction_size());
+  DLOG(0, "[insn relocate] relocated %p - %d", relocated_->raw_instruction_start(), relocated_->raw_instruction_size());
 
   // Save the original prologue bytes for a later DobbyDestroy restore.
   // `origin` points at the un-patched target code, so this is a verbatim copy.
@@ -121,7 +117,7 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
     return false;
   }
   memcpy((void *)entry_->origin_chunk_.chunk_buffer, (void *)origin_->raw_instruction_start(), origin_size);
-  entry_->origin_chunk_.chunk.re_init_region_range(origin_);
+  entry_->origin_chunk_.chunk.re_init_region_range(origin_.get());
 
   is_ready_ = true;
   return true;
@@ -133,12 +129,11 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
     src = static_cast<uint8_t *>(src) + 4;
   auto Finish = [&]() {
     if (entry_->needs_bti_prefix && GetTrampolineBuffer()) {
-      auto *buffer = new CodeBufferBase;
+      auto buffer = std::make_unique<CodeBufferBase>();
       buffer->Emit32(0xd503245fU);
       buffer->EmitBuffer(std::span<const uint8_t>(static_cast<const uint8_t *>(GetTrampolineBuffer()->getRawBuffer()),
                                                   GetTrampolineBuffer()->getSize()));
-      delete GetTrampolineBuffer();
-      SetTrampolineBuffer(buffer);
+      SetTrampolineBuffer(std::move(buffer));
     }
     return GetTrampolineBuffer() != nullptr;
   };
@@ -149,7 +144,7 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
     trampoline_buffer =
         GenerateNearTrampolineBuffer(this, reinterpret_cast<addr_t>(src), reinterpret_cast<addr_t>(dst));
     if (trampoline_buffer) {
-      SetTrampolineBuffer(trampoline_buffer);
+      SetTrampolineBuffer(std::unique_ptr<CodeBufferBase>(trampoline_buffer));
       return Finish();
     }
   }
@@ -159,7 +154,7 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
   // target covers replacements outside the direct branch range.
   extern CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *, addr_t, addr_t);
   if (CodeBufferBase *short_buffer = GenerateFourByteTrampolineBuffer(this, (addr_t)src, (addr_t)dst)) {
-    SetTrampolineBuffer(short_buffer);
+    SetTrampolineBuffer(std::unique_ptr<CodeBufferBase>(short_buffer));
     return Finish();
   }
 #endif
@@ -178,7 +173,7 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
 
   if (this->GetTrampolineBuffer() == NULL) {
     trampoline_buffer = GenerateNormalTrampolineBuffer((addr_t)src, (addr_t)dst);
-    this->SetTrampolineBuffer(trampoline_buffer);
+    this->SetTrampolineBuffer(std::unique_ptr<CodeBufferBase>(trampoline_buffer));
 
     DLOG(0, "[trampoline] Generate trampoline buffer %p -> %p", src, dst);
   }
@@ -214,20 +209,10 @@ bool InterceptRouting::Commit() {
 }
 
 void InterceptRouting::Destroy() {
-  delete trampoline_;
-  trampoline_ = nullptr;
-  if (trampoline_buffer_) {
-    delete trampoline_buffer_;
-    trampoline_buffer_ = NULL;
-  }
-  if (origin_) {
-    delete origin_;
-    origin_ = NULL;
-  }
-  if (relocated_) {
-    delete relocated_;
-    relocated_ = NULL;
-  }
+  trampoline_.reset();
+  trampoline_buffer_.reset();
+  origin_.reset();
+  relocated_.reset();
 }
 
 #if 0

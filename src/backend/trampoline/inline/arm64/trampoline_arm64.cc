@@ -52,23 +52,21 @@ CodeBufferBase *GenerateNearTrampolineBuffer(InterceptRouting *routing, addr_t s
     relay.Mov(TMP_REG_0, dst);
     relay.br(TMP_REG_0);
     auto *buffer = relay.GetCodeBuffer();
-    auto *chunk = NearMemoryArena::AllocateCodeChunk(src, range, buffer->getSize());
+    std::unique_ptr<AssemblyCodeChunk> chunk(NearMemoryArena::AllocateCodeChunk(src, range, buffer->getSize()));
     if (!chunk) {
       DobbySetError(DOBBY_ERROR_NEAR_ALLOCATION_FAILED);
       return nullptr;
     }
     const int64_t offset = static_cast<int64_t>(chunk->raw_instruction_start()) - static_cast<int64_t>(src);
     if ((offset & 3) != 0 || offset < -range || offset >= range) {
-      delete chunk;
       DobbySetError(DOBBY_ERROR_NEAR_ALLOCATION_FAILED);
       return nullptr;
     }
     if (CodePatch(chunk->address, static_cast<uint8_t *>(buffer->getRawBuffer()), buffer->getSize()) !=
         kMemoryOperationSuccess) {
-      delete chunk;
       return nullptr;
     }
-    routing->SetRelay(chunk);
+    routing->SetRelay(std::move(chunk));
     patch.b(offset);
   }
   return patch.GetCodeBuffer()->Copy();

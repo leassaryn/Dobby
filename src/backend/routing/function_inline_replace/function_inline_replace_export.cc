@@ -1,3 +1,5 @@
+#include <memory>
+
 #include "support/dobby_internal.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
@@ -54,14 +56,14 @@ static int Prepare(void *address, void *replace_call, void **origin_call, int ne
     return DobbyFailure(DOBBY_ERROR_CONFLICT);
   }
 
-  entry = new HookEntry();
-  entry->id = Interceptor::SharedInstance()->GetHookEntryCount();
-  entry->type = kFunctionInlineHook;
-  entry->function_address = address;
-  entry->near_policy = near_policy;
-  entry->max_patch_bytes = max_patch_bytes;
+  auto prepared_entry = std::make_unique<HookEntry>();
+  prepared_entry->id = Interceptor::SharedInstance()->GetHookEntryCount();
+  prepared_entry->type = kFunctionInlineHook;
+  prepared_entry->function_address = address;
+  prepared_entry->near_policy = near_policy;
+  prepared_entry->max_patch_bytes = max_patch_bytes;
 
-  FunctionInlineReplaceRouting *route = new FunctionInlineReplaceRouting(entry, replace_call);
+  auto route = std::make_unique<FunctionInlineReplaceRouting>(prepared_entry.get(), replace_call);
   route->Prepare();
   route->DispatchRouting();
 
@@ -69,21 +71,22 @@ static int Prepare(void *address, void *replace_call, void **origin_call, int ne
   if (!route->IsReady()) {
     ERROR_LOG("failed to prepare hook for %p", address);
     route->Destroy();
-    delete route;
-    delete entry;
     if (DobbyGetLastError() == DOBBY_ERROR_NONE)
       DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);
     return RS_FAILED;
   }
 
-  Interceptor::SharedInstance()->AddHookEntry(entry);
+  void *relocated = prepared_entry->relocated_origin_function;
+  HookEntry *committed = prepared_entry.release();
+  route.release();
+  Interceptor::SharedInstance()->AddHookEntry(committed);
   DobbyHookInfo prepared{sizeof(prepared)};
   if (DobbyQueryHook(address, &prepared) == RS_SUCCESS)
     DobbyRecordEvent(DOBBY_EVENT_PREPARE, DOBBY_ERROR_NONE, address, prepared.patch_size, prepared.relay ? 1 : 0);
 
   // set origin call with relocated function
   if (origin_call)
-    *origin_call = entry->relocated_origin_function;
+    *origin_call = relocated;
 
   return DobbySuccess();
 }

@@ -2,6 +2,7 @@
 
 #include "support/dobby_internal.h"
 
+#include <memory>
 #include <vector>
 
 #if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
@@ -77,12 +78,13 @@ HookEntry *Interceptor::FindHookEntry(void *address) {
 }
 
 void Interceptor::AddHookEntry(HookEntry *entry) {
-  HookEntryNode *entry_node = new HookEntryNode;
+  auto entry_node = std::make_unique<HookEntryNode>();
   entry_node->entry = entry;
 
   Lock();
   list_add(&entry_node->list_node, &hook_entry_list_);
   Unlock();
+  entry_node.release();
 }
 
 void Interceptor::RemoveHookEntry(void *address) {

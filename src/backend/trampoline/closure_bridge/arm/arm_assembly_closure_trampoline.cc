@@ -1,3 +1,5 @@
+#include <memory>
+
 #include "support/platform_macro.h"
 #include "backend/code_allocator.h"
 #include "architecture/assembly_code_builder.h"
@@ -13,13 +15,10 @@ using namespace zz;
 using namespace zz::arm;
 
 ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_data, void *carry_handler) {
-  ClosureTrampolineEntry *entry = nullptr;
-  entry = new ClosureTrampolineEntry;
+  auto entry = std::make_unique<ClosureTrampolineEntry>();
   void *bridge = get_closure_bridge();
-  if (!bridge) {
-    delete entry;
+  if (!bridge)
     return nullptr;
-  }
 
 #ifdef ENABLE_CLOSURE_TRAMPOLINE_TEMPLATE
 #define CLOSURE_TRAMPOLINE_SIZE (7 * 4)
@@ -38,24 +37,21 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   _ Ldr(r12, &entry_label);
   _ Ldr(pc, &forward_bridge_label);
   _ PseudoBind(&entry_label);
-  _ EmitAddress((uint32_t)entry);
+  _ EmitAddress((uint32_t)(uintptr_t)entry.get());
   _ PseudoBind(&forward_bridge_label);
   _ EmitAddress((uint32_t)bridge);
 
-  AssemblyCodeChunk *code = nullptr;
-  code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_, &MemoryCodeAllocator::Shared());
+  std::unique_ptr<AssemblyCodeChunk> code(
+      AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_, &MemoryCodeAllocator::Shared()));
 
-  if (!code) {
-    delete entry;
+  if (!code)
     return nullptr;
-  }
   entry->address = (void *)code->raw_instruction_start();
   entry->size = code->raw_instruction_size();
   entry->carry_data = carry_data;
   entry->carry_handler = carry_handler;
 
-  delete code;
-  return entry;
+  return entry.release();
 #endif
 }
 

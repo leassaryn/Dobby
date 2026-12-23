@@ -38,7 +38,7 @@ bool NearBranchTrampolinePlugin::GenerateTrampolineBuffer(InterceptRouting *rout
   trampoline_buffer = GenerateNearTrampolineBuffer(routing, (addr_t)src, (addr_t)dst);
   if (trampoline_buffer == NULL)
     return false;
-  routing->SetTrampolineBuffer(trampoline_buffer);
+  routing->SetTrampolineBuffer(std::unique_ptr<CodeBufferBase>(trampoline_buffer));
   return true;
 }
 
