@@ -20,7 +20,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-# ===== Handle Option =====
+# Handle Option
 option(DOBBY_GENERATE_SHARED "Build shared library" OFF)
 
 option(DOBBY_DEBUG "Enable debug logging" OFF)
