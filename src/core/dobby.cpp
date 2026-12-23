@@ -5,8 +5,9 @@
 
 #include "support/dobby_internal.h"
 #include "core/interceptor.h"
+#include "support/diagnostics.h"
+#include "architecture/code_buffer/code_buffer_base.h"
 #include "core/hook_lifecycle.h"
-#include "backend/routing/intercept_routing.h"
 
 #if defined(__linux__) || defined(__APPLE__)
 __attribute__((constructor)) static void ctor() {
@@ -48,7 +49,7 @@ PUBLIC int DobbyDestroy(void *address) {
       PatchScope patch(patch_address, buffer_size, DOBBY_PATCH_REMOVE);
       if (!patch.ready())
         return RS_FAILED;
-      auto *route = static_cast<InterceptRouting *>(entry->route);
+      auto *route = entry->route;
       auto *installed = route->GetTrampolineBuffer();
       if (memcmp(patch_address, installed->getRawBuffer(), installed->getSize()) != 0 ||
           (installed->getSize() < buffer_size &&
@@ -76,7 +77,7 @@ PUBLIC int DobbyQueryHook(void *address, DobbyHookInfo *info) {
   HookEntry *entry = Interceptor::SharedInstance()->FindHookEntry(address);
   if (!entry)
     return DobbyFailure(DOBBY_ERROR_NOT_FOUND);
-  auto *route = static_cast<InterceptRouting *>(entry->route);
+  auto *route = entry->route;
   DobbyHookInfo result{};
   result.struct_size = sizeof(result);
   result.kind = entry->type == kFunctionInlineHook ? DOBBY_HOOK_INLINE : DOBBY_HOOK_INSTRUMENT;

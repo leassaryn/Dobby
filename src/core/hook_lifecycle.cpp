@@ -1,6 +1,6 @@
 #include "core/hook_lifecycle.h"
 #include "core/interceptor.h"
-#include "backend/routing/intercept_routing.h"
+#include "support/diagnostics.h"
 #include "memory/near_memory_arena.h"
 #include <atomic>
 #include <errno.h>
@@ -42,7 +42,7 @@ PUBLIC int DobbyCollectRetiredHooks(size_t *released_count) {
   while (retired_hooks) {
     HookEntry *entry = retired_hooks;
     retired_hooks = entry->retired_next;
-    auto *route = static_cast<InterceptRouting *>(entry->route);
+    HookRouting *route = entry->route;
     route->Destroy();
     delete route;
     delete entry;

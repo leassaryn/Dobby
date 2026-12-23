@@ -2,12 +2,13 @@
 #define INTERCEPT_ROUTING_H
 
 #include "core/interceptor.h"
+#include "core/hook_routing.h"
 #include "architecture/assembly_code_builder.h"
 #include "architecture/common/instruction_relocation.h"
 #include "backend/trampoline/Trampoline/trampoline.h"
 #include "core/hook_types.h"
 
-class InterceptRouting {
+class InterceptRouting : public HookRouting {
 public:
   InterceptRouting(HookEntry *entry) : entry_(entry) {
     entry->route = this;
@@ -20,17 +21,17 @@ public:
     is_ready_ = false;
   }
 
-  virtual ~InterceptRouting() {
+  ~InterceptRouting() override {
   }
 
   virtual void DispatchRouting() = 0;
 
   virtual void Prepare();
 
-  virtual void *GetUserReplacement() {
+  void *GetUserReplacement() override {
     return trampoline_target_;
   }
-  void *GetRelayAddress() const {
+  void *GetRelayAddress() const override {
     return trampoline_ ? trampoline_->address : nullptr;
   }
   void SetRelay(AssemblyCodeChunk *chunk) {
@@ -39,9 +40,9 @@ public:
 
   virtual bool Active();
 
-  virtual void Destroy();
+  void Destroy() override;
 
-  bool Commit();
+  bool Commit() override;
 
   HookEntry *GetHookEntry();
 
@@ -49,7 +50,7 @@ public:
     trampoline_buffer_ = buffer;
   }
 
-  CodeBufferBase *GetTrampolineBuffer() {
+  CodeBufferBase *GetTrampolineBuffer() override {
     return trampoline_buffer_;
   }
 
@@ -63,7 +64,7 @@ public:
 
   // True once relocation + trampoline buffers were built successfully and the
   // hook is safe to commit. Checked by the public API entrypoints.
-  bool IsReady() {
+  bool IsReady() override {
     return is_ready_;
   }
 

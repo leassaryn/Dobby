@@ -1,6 +1,7 @@
 #ifndef DOBBY_CORE_HOOK_TYPES_H
 #define DOBBY_CORE_HOOK_TYPES_H
 
+#include "core/hook_routing.h"
 #include "memory/memory_arena.h"
 #include "dobby.h"
 
@@ -28,7 +29,7 @@ typedef struct HookEntry {
     void *instruction_address;
   };
 
-  void *route;
+  HookRouting *route;
   void *patch_address;
   bool needs_bti_prefix;
   int near_policy; // -1: legacy global policy
