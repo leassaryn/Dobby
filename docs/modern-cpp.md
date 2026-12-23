@@ -1,0 +1,115 @@
+# Modern C++ policy and plan
+
+Date: 2026-12-23. Scope: the C++ inside the library. The public header,
+[`include/dobby.h`](../include/dobby.h), is a C interface and is covered by
+[compatibility.md](compatibility.md), not by this document.
+
+## Why C++23 is the baseline, not C++26
+
+The library targets Android ARM/ARM64 built with the NDK (documented minimum:
+NDK r26; CI pins r29; local validation uses r30). A language standard is only
+usable if the oldest supported toolchain accepts it, so C++26 cannot be
+required yet: NDK r26 ships an older Clang and libc++ without the C++26
+language and library surface.
+
+The tree therefore keeps `CMAKE_CXX_STANDARD 23` / `CMAKE_C_STANDARD 23`.
+C++26 features may be adopted only behind feature-test macros
+(`__cpp_*`, `__cpp_lib_*`) with a C++23 fallback, and never in a public header.
+When the minimum NDK is raised, the baseline can move in one commit with the
+build matrix as evidence.
+
+## What the current toolchain provides
+
+Probed on 2026-12-23 with NDK r30 (Clang 21, libc++ 210000) by compiling small
+translation units for `aarch64-linux-android21`:
+
+| Facility | Status |
+| --- | --- |
+| C++20: concepts, ranges, `span`, `bit_cast`, `source_location`, `<bit>` | available |
+| C++23 library: `expected`, `mdspan`, `format`, `print`, `ranges` algorithms | available |
+| C++23 library: `generator`, `stacktrace` | header missing in this NDK |
+| C++26 library: `inplace_vector`, `execution` (senders) | missing / stub |
+| C++26 language: pack indexing, `#embed`, attributes such as `[[assume]]` | accepted by Clang 21 |
+| `<execution>` parallel algorithms | header exists, libc++ has no parallel backends |
+
+So the practical ceiling today is "C++23 everywhere, a few C++26 language
+features optionally". Library facilities that are missing must not be assumed.
+
+## Rules for choosing features
+
+The code is a runtime hooking library: it runs inside other people's Android
+processes, patches executable memory, and has a C ABI. A feature is adopted
+only if it makes ownership or intent clearer without adding runtime cost or
+toolchain requirements.
+
+Adopt:
+
+- `std::unique_ptr` with custom deleters for every owned resource (RAII).
+- `std::span` for internal `(pointer, length)` pairs instead of raw pairs.
+- `std::string_view` for read-only names and paths.
+- `std::optional` for lookups that may fail without an error code.
+- `std::bit_cast` and `std::byte` for instruction words and byte buffers.
+- `std::array` for fixed-size tables; `std::ranges` algorithms outside hot paths.
+- `[[nodiscard]]`, `[[maybe_unused]]`, `[[fallthrough]]`, `enum class` for new
+  enums, `constexpr`/`consteval` for encoders, `std::to_underlying`.
+- `override`/`final` on every virtual boundary.
+
+Avoid:
+
+- Exceptions and RTTI in library code (the tree uses neither today).
+- `std::format`/`std::print` in the library: code size and locale machinery for
+  a library that logs through its own logger.
+- `std::function`, `std::shared_ptr`, `std::regex`, iostreams and coroutines in
+  hot paths or on the hook bridge.
+- Any C++ type in `include/dobby.h`.
+
+## Ownership inventory and RAII rules
+
+Raw `new`/`delete` still dominates the old assembler and relocation code
+(about 95 `new`/`delete` sites, mostly in `architecture`, `memory` and
+`backend`). The plan is to convert them by ownership class:
+
+1. Heap objects with a single owner: `std::unique_ptr` (or a typed alias such
+   as `dobby::OwnedLiteArray<T>` for `LiteMutableArray` plus its elements).
+2. Executable code chunks and arena pages: `unique_ptr` with a custom deleter
+   that returns memory through `CodeAllocator`/`MemoryArena`; never `delete`.
+3. Borrowed pointers (callers pass a code buffer in, plugins receive a
+   routing object): keep raw pointers and document the non-owning contract.
+4. Global registries: own with a smart pointer and release through the
+   existing shutdown path, so static destruction order cannot free executable
+   memory twice.
+5. C API handles: opaque handle values stay C-compatible; the implementation
+   owns the object behind the handle.
+
+Destructors stay `noexcept` and never log through a path that can allocate.
+
+## Phased plan
+
+| Phase | Work | Status |
+| --- | --- | --- |
+| M1 | Vocabulary types in the code-buffer layer: `std::span`, `std::bit_cast`, `std::byte`, defined unaligned access; RAII for relocation label lists | done in this change |
+| M2 | RAII for routing buffers and executable code chunks; hook entry/route ownership in the lifecycle | next |
+| M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | planned |
+| M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | planned |
+| M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | planned |
+| M6 | Opportunistic C++26 behind feature-test macros once a second NDK version is validated | later |
+
+Each phase is a separate verified commit: both ABIs build (static and shared),
+the on-device suite matches the baseline, the host smoke test passes, module
+boundaries and exported symbols stay clean, and moved files are formatted with
+clang-format.
+
+## M1 details
+
+- `src/support/unaligned.h`: `load_unaligned<T>` / `store_unaligned<T>` built on
+  `std::span<std::byte>` and `std::bit_cast`, replacing `reinterpret_cast`
+  loads/stores from byte buffers (the old code even carried `#if 0` notes about
+  SIGBUS from misalignment).
+- `CodeBufferBase`: `EmitBuffer(std::span<const uint8_t>)`, a `Reserve` helper,
+  and typed unaligned load/store helpers.
+- `CodeBuffer` (ARM/ARM64): all instruction loads, rewrites and emits use the
+  helpers instead of type-punning.
+- `src/support/object_list.h`: `dobby::OwnedLiteArray<T>`, a `unique_ptr` that
+  also destroys the elements of a `LiteMutableArray` through their concrete
+  type; used by the Thumb relocation and ARM turbo assemblers instead of
+  hand-written destructor loops.
