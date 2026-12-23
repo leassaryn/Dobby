@@ -267,6 +267,15 @@ Owned by `memory`: `MemoryArena`, `NearMemoryArena`, `AssemblyCodeBuilder`, code
   branch or relay chain). `DobbyNearPolicy` (`AUTO`, `REQUIRED`, `DISABLED`) selects the behavior;
   `REQUIRED` fails with `DOBBY_ERROR_NEAR_ALLOCATION_FAILED` instead of falling back.
 - Allocation failure is a first-class error. Partial installs must roll back deterministically.
+- A cached near page is reused only when its permission matches, its cursor is
+  within the requested range, and it still has room. The distance is an unsigned
+  difference, so a range above `INTPTR_MAX` stays correct on 32-bit.
+- New near pages are probed inside a free gap of the current process memory
+  layout with an address hint, and discarded if the kernel places them outside
+  the requested range.
+- The arena never hands out bytes of a mapping it does not own. When it cannot
+  satisfy a request it returns null and `MemoryCodeAllocator` decides between
+  the long route and a hard failure.
 
 **Hard invariants.**
 
