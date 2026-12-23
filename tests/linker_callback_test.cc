@@ -1,5 +1,7 @@
 #include "dobby.h"
+#if defined(DOBBY_TEST_INTERNAL_RUNTIME)
 #include "runtime/plugin_support/module_activity.h"
+#endif
 #include <dlfcn.h>
 #include <cstdio>
 
@@ -30,11 +32,13 @@ int main() {
     return 3;
   }
   dobby_register_image_load_callback(Loaded);
+#if defined(DOBBY_TEST_INTERNAL_RUNTIME)
   const auto callback = reinterpret_cast<uintptr_t>(&Loaded) & ~uintptr_t{1};
   if (!dobby::ModuleRangeInUse(callback, 1) || dobby::ModuleRangeInUse(callback, 0))
     return 13;
   if (dobby::ModuleRangeInUse(reinterpret_cast<uintptr_t>(&dlopen) & ~uintptr_t{1}, 1))
     return 14;
+#endif
   void *handle = dlopen("libm.so", RTLD_NOW | RTLD_LOCAL);
   if (!handle || calls != 1)
     return 4;
