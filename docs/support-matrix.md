@@ -64,3 +64,20 @@ python3 scripts/check-module-boundaries.py
 # Exported symbols of a shared build
 python3 scripts/check-public-symbols.py --ndk "$ANDROID_NDK_HOME" build-output/release/shared/android/arm64-v8a/libdobby.so
 ```
+
+Optional native ARM64 checks need capstone>=5, unicorn>=2 (pkg-config), llvm-mc and python3:
+
+```sh
+# Instruction relocation against an emulator, the policy oracle,
+# the ARM fixtures and the LLVM assembler encoding.
+cmake -S . -B build/emulator -DCMAKE_BUILD_TYPE=Release \
+  -DDOBBY_BUILD_RELOCATION_EMULATOR_TESTS=ON
+cmake --build build/emulator --parallel 4
+ctest --test-dir build/emulator --output-on-failure
+```
+
+The examples and the optional bionic-restriction test are built on request:
+
+```sh
+-DDOBBY_BUILD_EXAMPLES=ON -DPlugin.Android.BionicLinkerRestriction=ON
+```

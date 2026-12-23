@@ -52,6 +52,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Unused `misc-helper` vendored library removed | `3c62739` |
 | Examples rebuilt against the current API | `2221c7b` |
 | Plugin policy table and bionic-restriction contract test | `59e8507` |
+| Optional relocation emulator tests repaired and run | `a20a11c` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
