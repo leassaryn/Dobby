@@ -10,7 +10,7 @@ import time
 
 ABIS = ("arm64-v8a", "armeabi-v7a")
 TESTS = ("dobby_api_compatibility_test", "dobby_public_api_c_test", "dobby_hook_safety_test", "dobby_linker_callback_test", "dobby_modern_api_test", "dobby_plugin_api_test", "dobby_relocation_policy_test",
-         "dobby_instruction_plan_test", "dobby_elf_image_test")
+         "dobby_instruction_plan_test", "dobby_elf_image_test", "dobby_elf_symbols_test")
 
 
 def main():
