@@ -42,6 +42,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Dynamic symbol lookup through GNU/SysV hash tables | `3c0bc24` |
 | Version-aware dynamic symbol lookup (`DT_VERDEF`) | `6d52bfb` |
 | ELF image parsing separated from symbol resolution | `3b78dc1` |
+| Real Android library symbol-lookup test | `62c6786` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
