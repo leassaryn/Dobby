@@ -41,6 +41,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | C++26 detection header and `DOBBY_ASSUME` groundwork | `9676977` |
 | Dynamic symbol lookup through GNU/SysV hash tables | `3c0bc24` |
 | Version-aware dynamic symbol lookup (`DT_VERDEF`) | `6d52bfb` |
+| ELF image parsing separated from symbol resolution | `3b78dc1` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
