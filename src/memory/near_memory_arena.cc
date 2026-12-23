@@ -6,7 +6,6 @@
 
 #include "platform/android/process_runtime_utility.h"
 
-#include <iostream>
 #include <vector>
 
 #if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
@@ -59,6 +58,8 @@ static addr_t search_near_blank_page(addr_t position, size_t range, MemoryPermis
   addr_t cursor = low;
   for (const auto &region : regions) {
     const addr_t begin = reinterpret_cast<addr_t>(region.address);
+    if (region.length > UINTPTR_MAX - begin)
+      continue;
     const addr_t end = begin + region.length;
     if (end <= cursor)
       continue;
@@ -113,13 +114,17 @@ search_once_more:
   LiteCollectionIterator iter(NearMemoryArena::page_chunks);
   PageChunk *page = nullptr;
   while ((page = reinterpret_cast<PageChunk *>(iter.getNextObject())) != nullptr) {
-    if (page->permission == permission) {
-      if (llabs((intptr_t)(page->page_cursor - position)) < (intptr_t)alloc_range) {
-        if ((page->page_cursor + alloc_size) <= ((addr_t)page->page.address + page->page.length)) {
-          break;
-        }
-      }
-    }
+    if (page->permission != permission)
+      continue;
+    // Unsigned distance stays correct when alloc_range is larger than
+    // INTPTR_MAX, where a signed cast would go negative on 32-bit.
+    const addr_t cursor = page->page_cursor;
+    const addr_t start = reinterpret_cast<addr_t>(page->page.address);
+    const addr_t distance = cursor > position ? cursor - position : position - cursor;
+    if (distance >= alloc_range || cursor < start || cursor - start > page->page.length)
+      continue;
+    if (static_cast<size_t>(alloc_size) <= page->page.length - (cursor - start))
+      break;
   }
 
   MemoryChunk *chunk = nullptr;
