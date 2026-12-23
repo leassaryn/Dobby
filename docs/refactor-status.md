@@ -100,4 +100,7 @@ The graph is now acyclic at module granularity. `architecture` depends only on
   pages) or on capable hardware. `dobby_branch_protection_test` covers real
   compiler-generated prologues and the `PROT_BTI` page path, and accepts
   `--require-bti/--require-pac` as a hard gate.
+- Under qemu-user, `dobby_hook_safety_test` on arm64-v8a faults in its page-boundary
+  case; the same binary passes on the device. It reproduces with BTI disabled and
+  with `-cpu cortex-a57`, so it is an emulator limitation, not a Dobby regression.
 - Supported targets and limitations are recorded in `docs/support-matrix.md`.

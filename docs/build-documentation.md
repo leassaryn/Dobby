@@ -176,6 +176,21 @@ Patching preserves BTI/MTE flags reported by
 A passing fixture covers the sequences tested, not every compiler-generated
 prologue or instruction extension.
 
+Without BTI/PAC hardware, `--qemu` runs the local tests under
+`qemu-aarch64`/`qemu-arm` with `-cpu max` instead of the Android linker:
+
+```sh
+python3 scripts/run-android-tests.py --build-root build/android/release/static \
+  --local --qemu --abi arm64-v8a --require-bti --require-pac
+```
+
+QEMU reports BTI and PAC on ARM64 and enforces BTI on `PROT_BTI` pages, so the
+hardware-only branch-protection cases run without a capable device. This is
+user-mode emulation: the page size and kernel are the host's. `dobby_hook_safety_test`
+on arm64-v8a faults in its page-boundary case under qemu-user (qemu faults on the
+last word before a `PROT_NONE` page where hardware does not), a known emulator
+limitation rather than a Dobby failure.
+
 CI build workflow covers all ABIs, Debug/Release and static/shared libraries and
 builds device executables. The manual `android-device-tests.yml` workflow requires
 a self-hosted runner labeled `android-device`, adb, `ANDROID_NDK_HOME`, CMake,

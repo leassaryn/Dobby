@@ -1,7 +1,6 @@
 # Release verification report
 
-Date: 2026-12-23. Commit: the tree at `109dbd5` (BTI landing pad fix and
-branch-protection test).
+Date: 2026-12-23. Commit: the tree at `1451704` (qemu-user suite run).
 
 This records what was actually executed for the current tree. It is not a
 performance claim and does not replace the dated evidence in
@@ -128,9 +127,8 @@ not a comparison with the baseline fork.
 
 ## Not verified here
 
-- BTI/PAC enforcement (hardware unavailable; the test and its
-  `--require-*` flags are ready for a capable device) and true 16 KB page
-  devices.
+- BTI/PAC enforcement on real hardware (unavailable; verified under qemu-user
+  instead) and true 16 KB page devices.
 - Debug builds and ASan/UBSan locally (CI covers the Debug matrix).
 - Benchmarks against the baseline fork.
 - Concurrency beyond the registry stress in `dobby_hook_safety_test`.

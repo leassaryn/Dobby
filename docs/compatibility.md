@@ -22,8 +22,10 @@ build logs. These generated artifacts can be removed by cleanup.
 The NDK sanitizer's vptr check also rejects a standalone program consisting only
 of a virtual base constructor and derived object, without Dobby. This environment
 therefore excludes vptr while retaining ASan and the remaining UBSan checks.
-LeakSanitizer is unavailable. No x86/x64 Android runtime, true 16 KB kernel or
-hardware BTI/PAC validation was performed. Hosted CI has not been executed here.
+LeakSanitizer is unavailable. No x86/x64 Android runtime or true 16 KB kernel was
+exercised, and no BTI/PAC hardware was available; BTI/PAC enforcement was
+verified under qemu-user instead (see the
+[release report](release-report.md)). Hosted CI has not been executed here.
 See [plugin contracts and limits](plugins.md).
 
 ## Earlier engine verification
@@ -57,7 +59,7 @@ hosted CI or an unavailable device matrix has run.
 | Module/import lifecycle | Real shared fixture pinned/unpinned, callback ownership checked, getpid PLT changed/restored, RELRO permissions preserved |
 | x86/x86_64 Android runtime | Not run: no matching device |
 | Actual 16 KB page runtime | Not run: available device uses 4 KB |
-| BTI enforcement / PAC hardware | Not run: hardware capabilities unavailable; instruction-hint paths tested only |
+| BTI enforcement / PAC hardware | Hardware: not run (capabilities unavailable). qemu-user `-cpu max`: BTI and PAC enforced, `dobby_branch_protection_test --require-bti --require-pac` passed; instruction-hint paths tested |
 | LeakSanitizer | Unsupported on this Android environment; no heap-leak certification |
 
 The local runner records logs and runtime values in
