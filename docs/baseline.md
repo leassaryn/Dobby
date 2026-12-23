@@ -66,6 +66,10 @@ Known failure: `DobbyResolveModuleAddress(module, &spec, &target) == RS_FAILED` 
 `tests/plugin_api_test.cc:260` on both ABIs (the call succeeds where the test expects failure).
 This predates the roadmap work and must be resolved or explicitly accepted before Phase 8.
 
+Resolved later: the fixture's first `PT_LOAD` is executable, so the test expectation was wrong;
+`tests/plugin_api_test.cc` now asserts the base resolution and an out-of-range rejection instead
+(commit `a9fd7e0`). The full on-device suite passes on both ABIs.
+
 Not exercised by the baseline:
 
 - BTI, PAC, 16 KB page paths (the host device reports none of them).

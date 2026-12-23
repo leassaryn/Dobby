@@ -56,8 +56,9 @@ The graph is now acyclic at module granularity. `architecture` depends only on
 - `core -> architecture`: target analysis uses the shared instruction plan and
   relocation policy. That is deliberate until the policy moves behind a core-owned
   interface.
-- `dobby_plugin_api_test` still fails at `tests/plugin_api_test.cc:260` exactly as
-  in the baseline; it is not caused by the refactor.
+- The baseline `dobby_plugin_api_test` failure is resolved (`a9fd7e0`): the fixture's
+  first load segment is executable, so the test now asserts the base resolution and an
+  out-of-range rejection.
 - The optional emulator test targets (`DOBBY_BUILD_RELOCATION_EMULATOR_TESTS`)
   were updated for the `CodeAllocator` signature but cannot be built here without
   capstone/unicorn and llvm-mc.

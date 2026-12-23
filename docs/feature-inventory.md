@@ -18,7 +18,7 @@ implements today (commit `14cb6be`), not what the roadmap plans.
 | Closure trampoline / bridge | `source/TrampolineBridge/ClosureTrampolineBridge/{arm,arm64}/`, `common-bridge-handler.cc` | internal (DBI) | – | Working |
 | Executable memory / code patch | `source/MemoryAllocator/`, `source/UserMode/ExecMemory/`, `source/PlatformUnifiedInterface/` | internal | `modern_api_test` (mprotect wrap) | Working |
 | Import hooking | `source/ModuleImport.cpp`, `source/PluginSupport/PackedRelocations.h` | `DobbyHookImport*`, `DobbyInspectImport`, `DobbyDestroyImport` | `modern_api_test` (REL/RELR fixtures) | Working |
-| Module query / build-id | `source/ModuleImport.cpp`, `source/PluginSupport/ElfSymbols.h` | `DobbyAcquireModule`, `DobbyQueryModule`, `DobbyResolveModuleAddress`, `DobbyGetModuleBuildId` | `plugin_api_test` | **One known failure** (`plugin_api_test.cc:260`) |
+| Module query / build-id | `source/ModuleImport.cpp`, `source/PluginSupport/ElfSymbols.h` | `DobbyAcquireModule`, `DobbyQueryModule`, `DobbyResolveModuleAddress`, `DobbyGetModuleBuildId` | `plugin_api_test` | Covered; the old base-offset failure was a wrong test expectation (`a9fd7e0`) |
 | Symbol resolution | `builtin-plugin/SymbolResolver/` | `DobbySymbolResolver` | `api_compatibility_test` | Working |
 | Linker image-load callbacks | `builtin-plugin/LinkerImageLoadCallback/` | `DobbyRegisterImageLoadCallback`, `DobbyUnregisterImageLoadCallback` | `linker_callback_test` | Working |
 | Bionic linker restriction bypass | `builtin-plugin/BionicLinkerRestriction/` | `DobbySetLinkerNamespaceBypass` | – | Optional (OFF), untested |
