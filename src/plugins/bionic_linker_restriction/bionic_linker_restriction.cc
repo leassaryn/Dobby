@@ -4,26 +4,16 @@
 #include "support/dobby_internal.h"
 #include "core/hook_types.h"
 #include "core/interceptor.h"
+#include "runtime/linker_environment.h"
+
 #include <dlfcn.h>
-#include <sys/system_properties.h>
-#include <cstdlib>
 #include <string>
 #include <vector>
 
 namespace {
 const char *LinkerPath() {
-  char sdk[PROP_VALUE_MAX]{};
-  if (__system_property_get("ro.build.version.sdk", sdk) <= 0)
-    return nullptr;
-  char *end = nullptr;
-  const auto api = strtol(sdk, &end, 10);
-  if (!end || *end || api < 21)
-    return nullptr;
-#if defined(__LP64__)
-  return api >= 29 ? "/apex/com.android.runtime/bin/linker64" : "/system/bin/linker64";
-#else
-  return api >= 29 ? "/apex/com.android.runtime/bin/linker" : "/system/bin/linker";
-#endif
+  const auto &environment = GetLinkerEnvironment();
+  return environment.api_level >= 21 ? environment.path : nullptr;
 }
 void *InternalSymbol(const char *name) {
   const char *path = LinkerPath();
