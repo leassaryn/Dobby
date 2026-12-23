@@ -3,7 +3,6 @@
 #include "memory/platform_interface/ExecMemory/clear_cache_tool.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
-#include "architecture/cpu.h"
 
 #include <unistd.h>
 #include <sys/mman.h>
