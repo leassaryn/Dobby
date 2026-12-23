@@ -33,6 +33,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Uninitialized-variable fixes | `ca32850` |
 | Dead code, unused members and 64-bit MOV analysis fix | `dee8c9a` |
 | Modern C++ policy and M1 (code buffer vocabulary, label RAII) | see `docs/modern-cpp.md` |
+| M2 (routing buffers, relay chunks, hook entry/route lifecycle RAII) | see `docs/modern-cpp.md` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test

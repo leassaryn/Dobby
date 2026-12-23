@@ -88,7 +88,7 @@ Destructors stay `noexcept` and never log through a path that can allocate.
 | Phase | Work | Status |
 | --- | --- | --- |
 | M1 | Vocabulary types in the code-buffer layer: `std::span`, `std::bit_cast`, `std::byte`, defined unaligned access; RAII for relocation label lists | done in this change |
-| M2 | RAII for routing buffers and executable code chunks; hook entry/route ownership in the lifecycle | next |
+| M2 | RAII for routing buffers and executable code chunks; hook entry/route ownership in the lifecycle | done in this change |
 | M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | planned |
 | M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | planned |
 | M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | planned |
@@ -113,3 +113,25 @@ clang-format.
   also destroys the elements of a `LiteMutableArray` through their concrete
   type; used by the Thumb relocation and ARM turbo assemblers instead of
   hand-written destructor loops.
+
+## M2 details
+
+- `InterceptRouting` owns `origin_`, `relocated_`, `trampoline_` (relay chunk)
+  and `trampoline_buffer_` with `std::unique_ptr`; `Destroy()` just resets them,
+  and the accessors keep returning borrowed raw pointers.
+- `SetRelay` and `SetTrampolineBuffer` take ownership explicitly by
+  `std::unique_ptr`, so the near-branch and relay generators transfer a chunk
+  instead of handing over a raw pointer after patching.
+- `DobbyCollectRetiredHooks` destroys a retired entry and its route with
+  scoped `unique_ptr` (route first, entry second) instead of manual
+  `Destroy`/`delete` pairs.
+- The inline-hook and DBI setup paths hold the new `HookEntry` and route in
+  `unique_ptr` until registration succeeds, so every failure path cleans up.
+- `Interceptor::AddHookEntry` builds the intrusive list node in a
+  `unique_ptr` and releases it only after it is linked.
+- `DynamicBinaryInstrumentRouting::closure_trampoline_` and the closure
+  trampoline entry/code allocations in `ClosureTrampoline::Create...` are
+  RAII-owned as well.
+- Executable arena pages are still tracked by `MemoryArena`/`NearMemoryArena`
+  static page lists and released through `ReleaseAll`; that global ownership
+  stays explicit because it must survive until `DobbyReleaseCodeMemory`.
