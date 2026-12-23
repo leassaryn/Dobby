@@ -2,6 +2,7 @@
 #define DYNAMIC_BINARY_INSTRUMENT_H
 
 #include "support/dobby_internal.h"
+#include "core/hook_types.h"
 
 #include "core/interceptor.h"
 

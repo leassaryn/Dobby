@@ -1,4 +1,7 @@
 #include "support/dobby_internal.h"
+#include "dobby.h"
+#include "core/dobby_error.h"
+#include "core/hook_types.h"
 
 #include "core/interceptor.h"
 #include "backend/routing/intercept_routing.h"

@@ -1,4 +1,6 @@
 #include "memory/near_memory_arena.h"
+#include "dobby.h"
+#include "platform/android/UnifiedInterface/platform.h"
 
 #include "support/dobby_internal.h"
 
@@ -11,7 +13,6 @@
 #include <pthread.h>
 #endif
 
-using namespace zz;
 
 #define KB (1024uLL)
 #define MB (1024uLL * KB)

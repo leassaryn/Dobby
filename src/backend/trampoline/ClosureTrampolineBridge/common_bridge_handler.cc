@@ -1,7 +1,9 @@
 
 #include "logging/logging.h"
+#include "dobby.h"
 
 #include "backend/trampoline/ClosureTrampolineBridge/common_bridge_handler.h"
+#include "core/hook_types.h"
 
 PUBLIC void intercept_routing_common_bridge_handler(RegisterContext *ctx, ClosureTrampolineEntry *entry) {
   DLOG(0, "Catch common bridge handler, carry data: %p, carry handler: %p", (HookEntry *)entry->carry_data,

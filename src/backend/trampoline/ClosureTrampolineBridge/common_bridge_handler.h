@@ -2,6 +2,7 @@
 #define CLOSURE_TRAMPOLINE_COMMON_HANDLER_H
 
 #include "support/dobby_internal.h"
+#include "dobby.h"
 
 #include "core/interceptor.h"
 #include "backend/trampoline/ClosureTrampolineBridge/assembly_closure_trampoline.h"

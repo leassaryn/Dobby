@@ -2,6 +2,7 @@
 #define CORE_ASSEMBLER_H
 
 #include "memory/code_buffer/code_buffer_base.h"
+#include "dobby.h"
 #include "core/dobby_error.h"
 
 class CodeBuffer;

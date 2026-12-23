@@ -1,6 +1,8 @@
 #include "backend/routing/Routing/DynamicBinaryInstrument/intercept_routing_handler.h"
+#include "dobby.h"
 
 #include "support/dobby_internal.h"
+#include "core/hook_types.h"
 #include "core/hook_lifecycle.h"
 
 #include "backend/routing/Routing/DynamicBinaryInstrument/dynamic_binary_instrument.h"

@@ -1,4 +1,5 @@
 #include "support/dobby_internal.h"
+#include "core/dobby_error.h"
 #include "architecture/common/instruction_plan.h"
 #include "architecture/common/relocation_policy.h"
 #include "runtime/PlatformUtil/process_runtime_utility.h"

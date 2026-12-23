@@ -1,4 +1,6 @@
 #include "support/dobby_internal.h"
+#include "core/dobby_error.h"
+#include "dobby.h"
 #include <array>
 #include <mutex>
 

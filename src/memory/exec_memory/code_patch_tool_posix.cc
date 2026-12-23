@@ -1,5 +1,8 @@
 
 #include "support/dobby_internal.h"
+#include "memory/platform_interface/ExecMemory/clear_cache_tool.h"
+#include "dobby.h"
+#include "core/dobby_error.h"
 #include "architecture/cpu.h"
 
 #include <unistd.h>

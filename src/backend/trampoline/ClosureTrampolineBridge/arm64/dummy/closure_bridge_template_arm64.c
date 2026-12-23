@@ -1,3 +1,4 @@
+#include "dobby.h"
 #if defined(ENABLE_CLOSURE_BRIDGE_TEMPLATE)
 
 #if defined(__WIN32__) || defined(__APPLE__)

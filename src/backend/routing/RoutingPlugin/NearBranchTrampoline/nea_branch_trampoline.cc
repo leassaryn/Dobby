@@ -1,6 +1,7 @@
 #include "backend/routing/RoutingPlugin/NearBranchTrampoline/near_branch_trampoline.h"
 
 #include "support/dobby_internal.h"
+#include "core/hook_types.h"
 
 #include "memory/near_memory_arena.h"
 

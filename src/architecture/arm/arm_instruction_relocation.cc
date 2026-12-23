@@ -1,4 +1,8 @@
 #include "support/platform_macro.h"
+#include "memory/memory_arena.h"
+#include "memory/assembly_code_builder.h"
+#include "dobby.h"
+#include "core/dobby_error.h"
 #if defined(TARGET_ARCH_ARM)
 
 #include "architecture/arm/arm_instruction_relocation.h"

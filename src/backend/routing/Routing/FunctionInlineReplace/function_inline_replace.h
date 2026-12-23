@@ -2,6 +2,7 @@
 #define FUNCTION_INLINE_REPLACE_H
 
 #include "support/dobby_internal.h"
+#include "core/hook_types.h"
 
 #include "backend/routing/intercept_routing.h"
 #include "core/interceptor.h"

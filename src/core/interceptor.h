@@ -2,6 +2,7 @@
 #define INTERCEPTOR_H
 
 #include "support/dobby_internal.h"
+#include "core/hook_types.h"
 
 #include "support/list_structure.h"
 

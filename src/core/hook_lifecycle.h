@@ -1,5 +1,7 @@
 #pragma once
 #include "support/dobby_internal.h"
+#include "dobby.h"
+#include "core/hook_types.h"
 
 void RetireHook(HookEntry *entry);
 class InstrumentCallbackScope {

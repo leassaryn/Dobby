@@ -1,3 +1,4 @@
+#include "dobby.h"
 #ifndef DOBBY_SYMBOL_RESOLVER_H
 #define DOBBY_SYMBOL_RESOLVER_H
 

@@ -1,4 +1,6 @@
 #include "support/platform_macro.h"
+#include "memory/assembly_code_builder.h"
+#include "dobby.h"
 #if defined(TARGET_ARCH_ARM64)
 
 #include "support/dobby_internal.h"

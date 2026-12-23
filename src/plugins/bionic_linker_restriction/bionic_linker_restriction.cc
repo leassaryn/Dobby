@@ -1,5 +1,8 @@
 #include "plugins/bionic_linker_restriction/bionic_linker_restriction.h"
+#include "dobby.h"
+#include "core/dobby_error.h"
 #include "support/dobby_internal.h"
+#include "core/hook_types.h"
 #include "core/interceptor.h"
 #include <dlfcn.h>
 #include <sys/system_properties.h>

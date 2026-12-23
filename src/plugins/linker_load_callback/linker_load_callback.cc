@@ -12,6 +12,7 @@
 #include <atomic>
 #include <memory>
 #include <cerrno>
+#include "core/hook_types.h"
 
 namespace {
 std::mutex callback_mutex;
