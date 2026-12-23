@@ -7,7 +7,7 @@
 
 An Android-focused fork of [Dobby](https://github.com/jmpews/Dobby), a runtime hooking framework for **ARM64 and ARMv7**.
 
-**Library Version:** `1.1.0` · **Struct API Version:** `1`
+**Library Version:** `1.1.1` · **Struct API Version:** `1`
 
 > [!WARNING]
 > This repository contains Android-specific modifications and is not guaranteed to be fully compatible with the original Dobby API or behavior.

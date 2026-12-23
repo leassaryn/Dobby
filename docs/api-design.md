@@ -300,7 +300,7 @@ Imports (`dobby.h:362-387`):
 ## 11. ABI and versioning rules
 
 - **Library version**: `DobbyBuildVersion()` (`dobby.h:407`) returns
-  `Dobby <major>.<minor>.<patch>[+hash]`, from `project(Dobby VERSION 1.1.0)` (`CMakeLists.txt:4`,
+  `Dobby <major>.<minor>.<patch>[+hash]`, from `project(Dobby VERSION 1.1.1)` (`CMakeLists.txt:4`,
   `280-292`).
 - **API version**: `DOBBY_API_VERSION` is `1u` (`dobby.h:197`). Versioned structs carry
   `struct_size` and `api_version`; the library requires `struct_size >= sizeof(current)` and

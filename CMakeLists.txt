@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 include(cmake/early_globals.cmake)
 
-project(Dobby VERSION 1.1.0 LANGUAGES C CXX ASM)
+project(Dobby VERSION 1.1.1 LANGUAGES C CXX ASM)
 
 # CMake >= 4.0 populates CMAKE_SYSTEM_NAME / CMAKE_SYSTEM_PROCESSOR only
 # during project(); re-run detection to pick up toolchain-file values.
