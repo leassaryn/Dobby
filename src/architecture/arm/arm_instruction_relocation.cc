@@ -9,7 +9,6 @@
 
 #include "support/dobby_internal.h"
 #include "architecture/common/instruction_plan.h"
-#include "runtime/PlatformUtil/process_runtime_utility.h"
 #include <memory>
 
 #include "architecture/arm/registers_arm.h"
@@ -538,13 +537,12 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
   }
 }
 
-static size_t ReadableCode(uintptr_t address) {
-  for (const auto &region : ProcessRuntimeUtility::GetProcessMemoryLayout()) {
-    const auto start = reinterpret_cast<uintptr_t>(region.address);
-    if (region.permission != kNoAccess && address >= start && address - start < region.length)
-      return region.length - (address - start);
-  }
-  return 0;
+static size_t ReadableCode(AssemblyCodeChunk *origin, uintptr_t address) {
+  const uintptr_t start = origin->raw_instruction_start();
+  const uintptr_t end = start + origin->raw_instruction_size();
+  if (address < start || address >= end)
+    return 0;
+  return end - address;
 }
 
 void gen_arm_relocate_code(LiteMutableArray *relo_map, TurboAssembler *turbo_assembler_, void *buffer,
@@ -557,7 +555,7 @@ void gen_arm_relocate_code(LiteMutableArray *relo_map, TurboAssembler *turbo_ass
 
   addr_t buffer_cursor = (addr_t)buffer;
   arm_inst_t instr = 0;
-  const size_t readable = ReadableCode(buffer_cursor);
+  const size_t readable = ReadableCode(origin, buffer_cursor);
 
   int predefined_relocate_size = origin->raw_instruction_size();
 
@@ -629,7 +627,7 @@ void gen_thumb_relocate_code(LiteMutableArray *relo_map, ThumbTurboAssembler *tu
 
   addr_t buffer_cursor = (addr_t)buffer;
   thumb2_inst_t instr = 0;
-  const size_t readable_span = ReadableCode(buffer_cursor);
+  const size_t readable_span = ReadableCode(origin, buffer_cursor);
 
   int predefined_relocate_size = origin->raw_instruction_size();
   DLOG(0, "[arm] Thumb relocate %d start >>>>>", predefined_relocate_size);
