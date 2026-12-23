@@ -35,6 +35,22 @@ struct ElfImportSlot {
 bool ElfFindImportSlots(const ElfImage &image, std::string_view name, std::string_view version, uint32_t flags,
                         std::vector<ElfImportSlot> &slots);
 
+// One symbol from the dynamic symbol table of a loaded image.
+struct ElfSymbol {
+  uintptr_t address; // load bias plus st_value
+  size_t size;
+  uint8_t type;     // STT_*
+  uint8_t bind;     // STB_*
+  uint16_t section; // st_shndx
+};
+
+// Look up a defined function, object or notype symbol by name through the
+// image's GNU hash (DT_GNU_HASH) or SysV hash (DT_HASH) table. Returns
+// nullopt when the name is absent or the tables are malformed. Without a hash
+// table the dynamic symbol table has no known extent, so it is not scanned
+// linearly.
+std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string_view name);
+
 // Read the GNU build ID note, if the image has one.
 std::optional<std::vector<uint8_t>> ElfReadBuildId(const ElfImage &image);
 

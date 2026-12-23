@@ -341,6 +341,178 @@ bool ElfFindImportSlots(const ElfImage &image, std::string_view name, std::strin
   return true;
 }
 
+namespace {
+
+uint32_t GnuHash(std::string_view name) {
+  uint32_t hash = 5381;
+  for (const char c : name)
+    hash = hash * 33 + static_cast<uint8_t>(c);
+  return hash;
+}
+
+} // namespace
+
+std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string_view name) {
+  if (name.empty())
+    return std::nullopt;
+  const ElfW(Dyn) *dynamic = nullptr;
+  size_t count = 0;
+  for (const auto &h : image.headers) {
+    if (h.p_type != PT_DYNAMIC)
+      continue;
+    const auto address = image.Pointer(h.p_vaddr, h.p_memsz);
+    if (!address)
+      return std::nullopt;
+    dynamic = reinterpret_cast<const ElfW(Dyn) *>(address);
+    count = h.p_memsz / sizeof(*dynamic);
+    break;
+  }
+  if (!dynamic)
+    return std::nullopt;
+  uintptr_t symbols = 0, strings = 0, gnu_hash_table = 0, sysv_hash_table = 0;
+  size_t string_size = 0, symbol_size = 0;
+  bool terminated = false;
+  for (size_t i = 0; i < count; ++i) {
+    const auto &d = dynamic[i];
+    if (d.d_tag == DT_NULL) {
+      terminated = true;
+      break;
+    }
+    switch (d.d_tag) {
+    case DT_SYMTAB:
+      symbols = d.d_un.d_ptr;
+      break;
+    case DT_STRTAB:
+      strings = d.d_un.d_ptr;
+      break;
+    case DT_STRSZ:
+      string_size = d.d_un.d_val;
+      break;
+    case DT_SYMENT:
+      symbol_size = d.d_un.d_val;
+      break;
+    case DT_GNU_HASH:
+      gnu_hash_table = d.d_un.d_ptr;
+      break;
+    case DT_HASH:
+      sysv_hash_table = d.d_un.d_ptr;
+      break;
+    }
+  }
+  if (!terminated || symbol_size != sizeof(ElfW(Sym)) || !string_size)
+    return std::nullopt;
+  strings = image.Pointer(strings, string_size);
+  symbols = image.Pointer(symbols, sizeof(ElfW(Sym)));
+  if (gnu_hash_table)
+    gnu_hash_table = image.Pointer(gnu_hash_table, 4 * sizeof(uint32_t));
+  if (sysv_hash_table)
+    sysv_hash_table = image.Pointer(sysv_hash_table, 2 * sizeof(uint32_t));
+  if (!symbols || !strings || (!gnu_hash_table && !sysv_hash_table))
+    return std::nullopt;
+  const char *string_table = reinterpret_cast<const char *>(strings);
+
+  // Returns the symbol when index names `name` and it is a defined
+  // function/object/notype, false for a different or unusable symbol, and
+  // nullopt when the entry lies outside the image or is otherwise malformed.
+  auto match = [&](size_t index) -> std::optional<ElfSymbol> {
+    if (index > (UINTPTR_MAX - symbols) / sizeof(ElfW(Sym)))
+      return std::nullopt;
+    const uintptr_t address = symbols + index * sizeof(ElfW(Sym));
+    if (!image.Contains(address, sizeof(ElfW(Sym))))
+      return std::nullopt;
+    const auto &symbol = *reinterpret_cast<const ElfW(Sym) *>(address);
+    if (symbol.st_name >= string_size)
+      return std::nullopt;
+    if (!image.Contains(strings + symbol.st_name, 1))
+      return std::nullopt;
+    const char *symbol_name = string_table + symbol.st_name;
+    if (!memchr(symbol_name, 0, string_size - symbol.st_name))
+      return std::nullopt;
+#if __SIZEOF_POINTER__ == 8
+    const unsigned type = ELF64_ST_TYPE(symbol.st_info);
+    const unsigned bind = ELF64_ST_BIND(symbol.st_info);
+#else
+    const unsigned type = ELF32_ST_TYPE(symbol.st_info);
+    const unsigned bind = ELF32_ST_BIND(symbol.st_info);
+#endif
+    if (name != std::string_view(symbol_name) || symbol.st_shndx == SHN_UNDEF ||
+        (type != STT_FUNC && type != STT_OBJECT && type != STT_NOTYPE))
+      return std::nullopt;
+    if (symbol.st_value > UINTPTR_MAX - image.base)
+      return std::nullopt;
+    return ElfSymbol{image.base + symbol.st_value, static_cast<size_t>(symbol.st_size), static_cast<uint8_t>(type),
+                     static_cast<uint8_t>(bind), static_cast<uint16_t>(symbol.st_shndx)};
+  };
+
+  if (gnu_hash_table) {
+    if (!image.Contains(gnu_hash_table, 4 * sizeof(uint32_t)))
+      return std::nullopt;
+    const auto *header = reinterpret_cast<const uint32_t *>(gnu_hash_table);
+    const uint32_t bucket_count = header[0];
+    const uint32_t symbol_offset = header[1];
+    const uint32_t bloom_size = header[2];
+    const uint32_t bloom_shift = header[3];
+    if (!bucket_count || !bloom_size)
+      return std::nullopt;
+    const uint64_t bloom_bytes = uint64_t{bloom_size} * sizeof(ElfW(Addr));
+    if (gnu_hash_table > UINTPTR_MAX - 4 * sizeof(uint32_t) ||
+        bloom_bytes > UINTPTR_MAX - gnu_hash_table - 4 * sizeof(uint32_t))
+      return std::nullopt;
+    const uintptr_t bloom = gnu_hash_table + 4 * sizeof(uint32_t);
+    const uintptr_t buckets = bloom + bloom_bytes;
+    if (!image.Contains(bloom, bloom_bytes) || !image.Contains(buckets, uint64_t{bucket_count} * sizeof(uint32_t)))
+      return std::nullopt;
+
+    const uint32_t hash = GnuHash(name);
+    constexpr uint32_t bits = 8 * sizeof(ElfW(Addr));
+    const auto &bloom_word = reinterpret_cast<const ElfW(Addr) *>(bloom)[(hash / bits) % bloom_size];
+    const ElfW(Addr) bit = ElfW(Addr){1} << (hash % bits);
+    const ElfW(Addr) mask = bit | (ElfW(Addr){1} << ((hash >> bloom_shift) % bits));
+    if ((bloom_word & mask) != mask)
+      return std::nullopt;
+    const uint32_t bucket = reinterpret_cast<const uint32_t *>(buckets)[hash % bucket_count];
+    if (bucket < symbol_offset)
+      return std::nullopt;
+    uint32_t index = bucket;
+    for (;;) {
+      const uint64_t chain_address = uint64_t{buckets} + uint64_t{bucket_count} * sizeof(uint32_t) +
+                                     uint64_t{index - symbol_offset} * sizeof(uint32_t);
+      if (chain_address > UINTPTR_MAX || !image.Contains(static_cast<uintptr_t>(chain_address), sizeof(uint32_t)))
+        return std::nullopt;
+      const uint32_t chain = *reinterpret_cast<const uint32_t *>(static_cast<uintptr_t>(chain_address));
+      if ((chain | 1) == (hash | 1)) {
+        if (auto symbol = match(index))
+          return symbol;
+      }
+      if (chain & 1)
+        return std::nullopt;
+      ++index;
+    }
+  }
+
+  if (!image.Contains(sysv_hash_table, 2 * sizeof(uint32_t)))
+    return std::nullopt;
+  const auto *header = reinterpret_cast<const uint32_t *>(sysv_hash_table);
+  const uint32_t bucket_count = header[0];
+  const uint32_t chain_count = header[1];
+  if (!bucket_count || !chain_count)
+    return std::nullopt;
+  const uint64_t buckets = uint64_t{sysv_hash_table} + 2 * sizeof(uint32_t);
+  const uint64_t chains = buckets + uint64_t{bucket_count} * sizeof(uint32_t);
+  if (chains > UINTPTR_MAX || !image.Contains(static_cast<uintptr_t>(buckets), bucket_count * sizeof(uint32_t)) ||
+      !image.Contains(static_cast<uintptr_t>(chains), chain_count * sizeof(uint32_t)))
+    return std::nullopt;
+  uint32_t index = reinterpret_cast<const uint32_t *>(buckets)[GnuHash(name) % bucket_count];
+  for (uint32_t steps = 0; index != STN_UNDEF && steps < chain_count; ++steps) {
+    if (index >= chain_count)
+      return std::nullopt;
+    if (auto symbol = match(index))
+      return symbol;
+    index = reinterpret_cast<const uint32_t *>(chains)[index];
+  }
+  return std::nullopt;
+}
+
 std::optional<std::vector<uint8_t>> ElfReadBuildId(const ElfImage &image) {
   for (const auto &header : image.headers) {
     if (header.p_type != PT_NOTE)

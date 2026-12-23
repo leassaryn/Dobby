@@ -26,8 +26,19 @@ constexpr size_t kSymbolOffset = 0x280;
 constexpr size_t kRelocOffset = 0x300;
 constexpr size_t kSlotOffset = 0x380;
 constexpr size_t kNoteOffset = 0x400;
+constexpr size_t kGnuHashOffset = 0x480;
+constexpr size_t kSysvHashOffset = 0x4c0;
 constexpr size_t kHeaderCount = 3;
 constexpr size_t kStringSize = 64;
+constexpr uintptr_t kSymbolValue = 0x1234;
+constexpr size_t kSymbolSize = 16;
+
+uint32_t GnuHash(const char *name) {
+  uint32_t hash = 5381;
+  while (*name)
+    hash = hash * 33 + static_cast<uint8_t>(*name++);
+  return hash;
+}
 
 #if __SIZEOF_POINTER__ == 8
 using Relocation = ElfW(Rela);
@@ -43,11 +54,16 @@ template <typename T> T *At(size_t offset) {
   return reinterpret_cast<T *>(base + offset);
 }
 
+enum class HashTable { None, Gnu, Sysv };
+
 struct Options {
   bool terminate = true;
   bool build_id = true;
   int symbol_name = 0;
   uintptr_t slot_offset = kSlotOffset;
+  HashTable hash = HashTable::Gnu;
+  bool hash_outside = false;
+  uint16_t symbol_section = 1;
 };
 
 ElfImage Build(const Options &options) {
@@ -65,7 +81,6 @@ ElfImage Build(const Options &options) {
 
   headers[1].p_type = PT_DYNAMIC;
   headers[1].p_vaddr = kDynamicOffset;
-  headers[1].p_memsz = (options.terminate ? 8 : 7) * sizeof(ElfW(Dyn));
 
   headers[2].p_type = options.build_id ? PT_NOTE : PT_NULL;
   headers[2].p_vaddr = kNoteOffset;
@@ -87,13 +102,43 @@ ElfImage Build(const Options &options) {
   dynamic[i++].d_un.d_val = sizeof(Relocation);
   dynamic[i].d_tag = DT_PLTREL;
   dynamic[i++].d_un.d_val = kRelocationKind;
+  if (options.hash == HashTable::Gnu) {
+    dynamic[i].d_tag = DT_GNU_HASH;
+    dynamic[i++].d_un.d_ptr = options.hash_outside ? 0x8000 : kGnuHashOffset;
+  } else if (options.hash == HashTable::Sysv) {
+    dynamic[i].d_tag = DT_HASH;
+    dynamic[i++].d_un.d_ptr = options.hash_outside ? 0x8000 : kSysvHashOffset;
+  }
   if (options.terminate)
     dynamic[i].d_tag = DT_NULL;
+  headers[1].p_memsz = (i + (options.terminate ? 1 : 0)) * sizeof(ElfW(Dyn));
 
   std::strcpy(At<char>(kStringOffset), "target_symbol");
 
   auto *symbols = At<ElfW(Sym)>(kSymbolOffset);
   symbols[1].st_name = options.symbol_name;
+  symbols[1].st_value = kSymbolValue;
+  symbols[1].st_size = kSymbolSize;
+  symbols[1].st_info = ELF64_ST_INFO(STB_GLOBAL, STT_FUNC);
+  symbols[1].st_shndx = options.symbol_section;
+
+  if (options.hash == HashTable::Gnu) {
+    auto *gnu = At<uint32_t>(kGnuHashOffset);
+    gnu[0] = 1; // nbuckets
+    gnu[1] = 1; // symoffset
+    gnu[2] = 1; // bloom_size
+    gnu[3] = 0; // bloom_shift
+    *At<ElfW(Addr)>(kGnuHashOffset + 4 * sizeof(uint32_t)) = ~ElfW(Addr){0};
+    auto *buckets = At<uint32_t>(kGnuHashOffset + 4 * sizeof(uint32_t) + sizeof(ElfW(Addr)));
+    buckets[0] = 1;
+    buckets[1] = (GnuHash("target_symbol") & ~uint32_t{1}) | 1;
+  } else if (options.hash == HashTable::Sysv) {
+    auto *sysv = At<uint32_t>(kSysvHashOffset);
+    sysv[0] = 1; // nbucket
+    sysv[1] = 2; // nchain
+    sysv[2] = 1; // bucket[0]
+    sysv[4] = 0; // chain[1] terminates the bucket chain
+  }
 
   auto *relocation = At<Relocation>(kRelocOffset);
   relocation->r_offset = options.slot_offset;
@@ -166,6 +211,43 @@ void TestBuildId() {
   options.build_id = false;
   CHECK(!ElfReadBuildId(Build(options)));
 }
+
+void TestFindsGnuHashSymbol() {
+  const auto symbol = ElfFindDynamicSymbol(Build({}), "target_symbol");
+  CHECK(symbol && symbol->address == base + kSymbolValue);
+  CHECK(symbol && symbol->size == kSymbolSize && symbol->type == STT_FUNC && symbol->bind == STB_GLOBAL);
+  CHECK(symbol && symbol->section == 1);
+}
+
+void TestFindsSysvHashSymbol() {
+  Options options;
+  options.hash = HashTable::Sysv;
+  const auto symbol = ElfFindDynamicSymbol(Build(options), "target_symbol");
+  CHECK(symbol && symbol->address == base + kSymbolValue);
+}
+
+void TestUnknownSymbolIsEmpty() {
+  CHECK(!ElfFindDynamicSymbol(Build({}), "missing_symbol"));
+}
+
+void TestNoHashTableIsEmpty() {
+  Options options;
+  options.hash = HashTable::None;
+  CHECK(!ElfFindDynamicSymbol(Build(options), "target_symbol"));
+}
+
+void TestHashTableOutsideImageRejected() {
+  Options options;
+  options.hash_outside = true;
+  CHECK(!ElfFindDynamicSymbol(Build(options), "target_symbol"));
+}
+
+void TestUndefinedSymbolIsEmpty() {
+  Options options;
+  options.hash = HashTable::Sysv;
+  options.symbol_section = SHN_UNDEF;
+  CHECK(!ElfFindDynamicSymbol(Build(options), "target_symbol"));
+}
 } // namespace
 
 int main() {
@@ -175,6 +257,12 @@ int main() {
   TestOutOfRangeSymbolNameRejected();
   TestSlotOutsideImageRejected();
   TestBuildId();
+  TestFindsGnuHashSymbol();
+  TestFindsSysvHashSymbol();
+  TestUnknownSymbolIsEmpty();
+  TestNoHashTableIsEmpty();
+  TestHashTableOutsideImageRejected();
+  TestUndefinedSymbolIsEmpty();
   if (failures) {
     std::fprintf(stderr, "%d checks failed\n", failures);
     return 1;
