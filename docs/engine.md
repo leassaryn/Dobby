@@ -114,6 +114,23 @@ execute the relocator or establish that every instruction can be relocated at
 the eventual output address. `DobbyPrepareEx` remains the definitive preparation
 step; its byte-limit check includes whole displaced instructions/IT blocks.
 
+## Cache maintenance
+
+Code bytes become instructions only after the data cache is cleaned and the
+instruction cache invalidated. Every path that publishes executable bytes ends
+in `CodePatch` (`memory/exec_memory/code_patch_tool_posix.cc`): it writes the
+bytes, calls `ClearCache`, and only then restores the original page
+permissions. Arenas allocate pages; they never write code.
+
+- ARM (A32/T32): `ClearCache` issues the kernel `__ARM_NR_cacheflush` syscall
+  for the range, which performs both operations.
+- ARM64: it reads `CTR_EL0`, runs `dc cvau` per data-cache line unless `IDC` is
+  set, `dsb ish`, runs `ic ivau` per instruction-cache line unless `DIC` is set,
+  and finishes with `isb`.
+- Callers never flush themselves and must not write executable memory around
+  `CodePatch`.
+- The Unicorn relocation harness runs relocated code in an emulator on the
+  host, so it does not exercise hardware cache maintenance.
 ## Application-owned patch coordination
 
 `DobbySetPatchCoordinator` installs versioned `enter`/`leave` callbacks and userdata.
