@@ -1,5 +1,5 @@
 #include "support/dobby_internal.h"
-#include "core/dobby_error.h"
+#include "support/diagnostics.h"
 #include "core/interceptor.h"
 #include "core/hook_lifecycle.h"
 #include "runtime/PluginSupport/packed_relocations.h"

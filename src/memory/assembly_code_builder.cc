@@ -1,6 +1,6 @@
 #include "memory/assembly_code_builder.h"
 #include "dobby.h"
-#include "core/dobby_error.h"
+#include "support/diagnostics.h"
 
 #include "support/dobby_internal.h"
 #include "memory/platform_interface/ExecMemory/code_patch_tool.h"

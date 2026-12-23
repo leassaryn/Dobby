@@ -1,7 +1,7 @@
 #include "dobby.h"
 #include "support/common_header.h"
 #include "core/interceptor.h"
-#include "core/dobby_error.h"
+#include "support/diagnostics.h"
 #include "core/hook_lifecycle.h"
 
 #include <dlfcn.h>

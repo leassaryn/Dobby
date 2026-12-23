@@ -1,6 +1,6 @@
 #include "support/platform_macro.h"
 #include "dobby.h"
-#include "core/dobby_error.h"
+#include "support/diagnostics.h"
 #if defined(TARGET_ARCH_ARM64)
 
 #include "architecture/arm64/arm64_instruction_relocation.h"

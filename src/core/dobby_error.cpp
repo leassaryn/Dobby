@@ -1,4 +1,4 @@
-#include "core/dobby_error.h"
+#include "support/diagnostics.h"
 #include "support/dobby_internal.h"
 
 namespace {

@@ -1,7 +1,7 @@
 #include "memory/memory_arena.h"
 #include "platform/android/UnifiedInterface/platform.h"
 #include "dobby.h"
-#include "core/dobby_error.h"
+#include "support/diagnostics.h"
 
 #include "support/dobby_internal.h"
 
