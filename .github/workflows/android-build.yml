@@ -25,10 +25,11 @@ jobs:
         id: ndk
         with:
           ndk-version: r29
-      - name: Test builder and ELF checker
+      - name: Test builder, ELF checker and module boundaries
         run: |
           python3 tests/android_builder_test.py
           python3 tests/elf_alignment_test.py
+          python3 tests/module_boundary_test.py
       - name: Build library and device tests
         run: >-
           python3 scripts/build-android.py
