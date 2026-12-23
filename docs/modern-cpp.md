@@ -90,7 +90,7 @@ Destructors stay `noexcept` and never log through a path that can allocate.
 | M1 | Vocabulary types in the code-buffer layer: `std::span`, `std::bit_cast`, `std::byte`, defined unaligned access; RAII for relocation label lists | done in this change |
 | M2 | RAII for routing buffers and executable code chunks; hook entry/route ownership in the lifecycle | done in this change |
 | M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | done in this change |
-| M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | planned |
+| M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | done in this change |
 | M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | planned |
 | M6 | Opportunistic C++26 behind feature-test macros once a second NDK version is validated | later |
 
@@ -150,3 +150,18 @@ clang-format.
   carries a separate pointer and length.
 - Internal module-import helpers use the same vocabulary types; the public
   `Dobby*` C functions are unchanged.
+
+## M4 details
+
+- `LeftShift`/`RightShift` are no longer macros: they are `constexpr`
+  function templates in `utility_macro.h` that route enum arguments through
+  `std::to_underlying` and otherwise keep the exact mask-and-shift behavior.
+- `CPURegister::RegisterType` is an `enum class`, so register classes cannot
+  silently mix with integers.
+- The duplicated ARM32 `ExecuteState` (assembler, code buffer, trampoline) is
+  one `enum class ExecuteState { Arm, Thumb }` in `constants_arm.h`.
+- The ARM64 SIMD literal-load encodings use `std::array` instead of a C array.
+- The bit-pattern instruction-field enums (`Condition`, `LoadStoreOp`,
+  `InstructionFields`, ...) stay plain enums on purpose: they are combined
+  with `|` as integer encodings, and an `enum class` there would add casts
+  without adding safety.
