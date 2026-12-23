@@ -5,10 +5,12 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import time
 
 ABIS = ("arm64-v8a", "armeabi-v7a")
+QEMU = {"arm64-v8a": "qemu-aarch64", "armeabi-v7a": "qemu-arm"}
 TESTS = ("dobby_api_compatibility_test", "dobby_public_api_c_test", "dobby_hook_safety_test", "dobby_linker_callback_test", "dobby_modern_api_test", "dobby_plugin_api_test", "dobby_relocation_policy_test",
          "dobby_instruction_plan_test", "dobby_elf_image_test", "dobby_elf_symbols_test", "dobby_memory_arena_test",
          "dobby_linker_environment_test", "dobby_branch_protection_test")
@@ -22,10 +24,14 @@ def main():
     parser.add_argument("--adb", default="adb")
     parser.add_argument("--serial")
     parser.add_argument("--abi", action="append", choices=ABIS)
+    parser.add_argument("--qemu", action="store_true",
+                        help="run local tests under qemu-user with -cpu max (BTI/PAC capable CPU model)")
     parser.add_argument("--require-16k", action="store_true")
     parser.add_argument("--require-bti", action="store_true")
     parser.add_argument("--require-pac", action="store_true")
     args = parser.parse_args()
+    if args.qemu and not args.local:
+        parser.error("--qemu requires --local")
     adb = [args.adb] + (["-s", args.serial] if args.serial else [])
 
     def run(command, **kwargs):
@@ -80,7 +86,15 @@ def main():
                     # wrappers can drop library paths for a foreign (32-bit) ABI.
                     env.pop("LD_PRELOAD", None)
                     linker = "/system/bin/linker64" if abi == "arm64-v8a" else "/system/bin/linker"
-                    result = run([linker, str(binary), *flags], env=env)
+                    if args.qemu:
+                        # -cpu max advertises BTI/PAC on ARM64 and enforces BTI
+                        # on PROT_BTI pages, which the real device may not.
+                        qemu = shutil.which(QEMU[abi])
+                        if not qemu:
+                            raise OSError(f"{QEMU[abi]} is not installed")
+                        result = run([qemu, "-cpu", "max", "-L", "/", str(binary), *flags], env=env)
+                    else:
+                        result = run([linker, str(binary), *flags], env=env)
                 else:
                     run(adb + ["push", str(binary), remote + "/"], check=True)
                     device(["chmod", "700", remote + "/" + name])

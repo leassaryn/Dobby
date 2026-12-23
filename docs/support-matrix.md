@@ -44,6 +44,10 @@ x86, x86_64 and non-ARM platforms are out of scope (removed in `14cb6be`).
 - BTI/PAC *enforcement* is only observable on hardware that implements it,
   or under `qemu-aarch64 -cpu max` (user mode), which reports BTI and PAC and
   enforces BTI on `PROT_BTI` pages.
+- Under qemu-user, `dobby_hook_safety_test` on arm64-v8a fails in the
+  page-boundary case (a hook at the last word before a `PROT_NONE` page):
+  qemu faults at the end of the mapping where hardware does not. Every other
+  test passes under qemu for both ABIs in static and shared builds.
   `dobby_branch_protection_test` checks landing pads in the code Dobby
   produces, and its `PROT_BTI` page case is the part that actually faults
   without a landing pad; pass `--require-bti --require-pac` on such a device

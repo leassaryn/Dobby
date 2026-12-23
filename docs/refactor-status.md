@@ -56,6 +56,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Shared test build fixed and benchmarked | `67858e2` |
 | Decorative comment separators removed | `fb18629` |
 | Relocated prologue BTI landing pad and branch-protection test | `109dbd5` |
+| qemu-user run of the whole suite (`--qemu`) | pending |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test

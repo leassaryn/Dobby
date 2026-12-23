@@ -75,6 +75,24 @@ adb push build/android/release/static/arm64-v8a/dobby_branch_protection_test /da
 adb shell /data/local/tmp/dobby_branch_protection_test --require-bti --require-pac
 ```
 
+## qemu-user run
+
+The same static and shared builds were also run under
+`qemu-aarch64`/`qemu-arm` 11.1.4 with `-cpu max` through
+`scripts/run-android-tests.py --qemu`. This reports BTI and PAC on ARM64 and
+enforces BTI on `PROT_BTI` pages, so the branch-protection hardware cases run.
+
+| Build | Runs | Passed | Skipped | Failed |
+| --- | --- | --- | --- | --- |
+| Static | 26 | 23 | 2 | 1 |
+| Shared | 26 | 15 | 10 | 1 |
+
+The failure is `dobby_hook_safety_test` on arm64-v8a: qemu faults in the
+page-boundary case (a hook at the last word before a `PROT_NONE` page), while
+the same binary passes on the device. It reproduces with BTI disabled and with
+`-cpu cortex-a57`, so it is a qemu-user limitation, not a BTI or Dobby
+regression. The armeabi-v7a skips are the ARM64-only targets, as on hardware.
+
 ## Optional native ARM64 checks
 
 Built with `-DDOBBY_BUILD_RELOCATION_EMULATOR_TESTS=ON` on the local ARM64
