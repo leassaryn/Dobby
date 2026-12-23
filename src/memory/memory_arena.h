@@ -3,16 +3,10 @@
 
 #include "xnucxx/LiteMutableArray.h"
 
+#include "memory/page_chunk.h"
 #include "support/memory_types.h"
 
 #include <pthread.h>
-
-typedef struct {
-  MemoryChunk page;
-  addr_t page_cursor;
-  MemoryPermission permission;
-
-} PageChunk;
 
 class MemoryArena {
 public:

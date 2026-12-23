@@ -78,9 +78,6 @@ void NearMemoryArena::Destroy(MemoryChunk *chunk) {
   delete chunk;
 }
 
-NearMemoryArena::NearMemoryArena() {
-}
-
 #define NEAR_PAGE_ARRAYLEN 8
 
 int NearMemoryArena::PushPage(addr_t page_addr, MemoryPermission permission) {

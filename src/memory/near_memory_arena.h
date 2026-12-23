@@ -2,12 +2,17 @@
 #ifndef MemoryAllocator_NearMemoryArena_h
 #define MemoryAllocator_NearMemoryArena_h
 
-#include "memory/memory_arena.h"
+#include "memory/page_chunk.h"
 
-class NearMemoryArena : public MemoryArena {
+#include "xnucxx/LiteMutableArray.h"
+
+#include <pthread.h>
+
+// Page pool for trampolines that must stay within branch range of a target.
+// It shares the PageChunk bookkeeping with MemoryArena but keeps its own page
+// list and lock; it is not a MemoryArena.
+class NearMemoryArena {
 public:
-  NearMemoryArena();
-
   static MemoryChunk *AllocateChunk(addr_t position, size_t alloc_range, int alloc_size, MemoryPermission permission);
 
   static WritableDataChunk *AllocateDataChunk(addr_t position, size_t alloc_range, int alloc_size);
