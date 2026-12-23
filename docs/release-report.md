@@ -24,8 +24,9 @@ performance claim and does not replace the dated evidence in
 | Shared + device tests | passed | passed |
 | Shared + Prefab packaging | passed | passed |
 
-Host smoke build (`tests/build_smoke_test.sh`, ARM64 Linux/Termux): 23 passed,
-0 failed.
+All Android configurations in the table were rebuilt from clean CMake targets
+(`--clean-first`) for this report. Host smoke build
+(`tests/build_smoke_test.sh`, ARM64 Linux/Termux): 23 passed, 0 failed.
 
 ## Device test suite
 
