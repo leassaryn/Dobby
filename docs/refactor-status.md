@@ -24,6 +24,8 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | `CodeAllocator` contract; architecture no longer includes memory | `ab3c25c` |
 | Code-memory accounting implemented in memory | `93e9603` |
 | Process maps moved to the platform layer | `06cf599` |
+| Module boundary gate in CI | `15527fc` |
+| ELF image parsing extracted and unit-tested | `8d24f56` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
