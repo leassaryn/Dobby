@@ -30,12 +30,19 @@ jobs:
           python3 tests/android_builder_test.py
           python3 tests/elf_alignment_test.py
           python3 tests/module_boundary_test.py
+          python3 tests/public_symbols_test.py
       - name: Build library and device tests
         run: >-
           python3 scripts/build-android.py
           --ndk "${{ steps.ndk.outputs.ndk-path }}"
           --abi ${{ matrix.abi }} --configuration ${{ matrix.configuration }}
           --library ${{ matrix.library }} --api 30 --tests --prefab
+      - name: Check exported symbols
+        if: matrix.library == 'shared'
+        run: >-
+          python3 scripts/check-public-symbols.py
+          --ndk "${{ steps.ndk.outputs.ndk-path }}"
+          $(find build-output -name libdobby.so)
       - uses: actions/upload-artifact@v4
         with:
           name: Android-${{ matrix.abi }}-${{ matrix.configuration }}-${{ matrix.library }}

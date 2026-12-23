@@ -1,0 +1,18 @@
+# Symbols exported intentionally beyond the Dobby-prefixed API in
+# include/dobby.h. Keep sorted; removing an entry is an ABI decision.
+#
+# CodePatch and the log_* helpers are declared in dobby.h but not under a
+# Dobby prefix. intercept_routing_common_bridge_handler and the linker_*/
+# log_* symbols are consumed across target boundaries (assembled trampolines,
+# the symbol resolver plugin, logging).
+CodePatch
+intercept_routing_common_bridge_handler
+linker_disable_namespace_restriction
+linker_dlopen
+linker_iterate_soinfo
+linker_soinfo_get_realpath
+linker_soinfo_to_handle
+log_internal_impl
+log_set_level
+log_switch_to_file
+log_switch_to_syslog

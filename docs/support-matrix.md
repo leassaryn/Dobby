@@ -60,4 +60,7 @@ sh tests/build_smoke_test.sh
 
 # Architecture boundaries
 python3 scripts/check-module-boundaries.py
+
+# Exported symbols of a shared build
+python3 scripts/check-public-symbols.py --ndk "$ANDROID_NDK_HOME" build-output/release/shared/android/arm64-v8a/libdobby.so
 ```
