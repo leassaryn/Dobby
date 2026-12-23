@@ -2,7 +2,7 @@
 #define DOBBY_CORE_HOOK_TYPES_H
 
 #include "core/hook_routing.h"
-#include "memory/memory_arena.h"
+#include "support/memory_types.h"
 #include "dobby.h"
 
 #include <cstddef>
