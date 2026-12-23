@@ -174,6 +174,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   src/api/modern_api.cpp
   src/core/target_analysis.cpp
   src/runtime/elf_image.cc
+  src/runtime/elf_symbols.cc
   src/runtime/module_import.cpp
   src/runtime/plugin_support/diagnostics.cpp
   src/runtime/plugin_support/deferred_hooks.cpp

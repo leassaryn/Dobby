@@ -4,6 +4,7 @@
 #include "core/hook_lifecycle.h"
 #include "runtime/plugin_support/packed_relocations.h"
 #include "runtime/elf_image.h"
+#include "runtime/elf_symbols.h"
 #include <dlfcn.h>
 #include <link.h>
 #include <elf.h>

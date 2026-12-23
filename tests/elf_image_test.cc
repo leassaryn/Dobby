@@ -1,4 +1,5 @@
 #include "runtime/elf_image.h"
+#include "runtime/elf_symbols.h"
 #include "dobby.h"
 
 #include <array>
