@@ -257,6 +257,10 @@ void Plugins(const char *executable) {
   CHECK(DobbyResolveModuleAddress(module, &spec, &target) == RS_FAILED && DobbyGetLastError() == DOBBY_ERROR_CONFLICT);
   spec.expected_size = 0;
   spec.offset = 0;
+  // The first PT_LOAD of the fixture is executable, so the load bias itself is
+  // a valid resolution target.
+  CHECK(DobbyResolveModuleAddress(module, &spec, &target) == RS_SUCCESS && target == module_info.base);
+  spec.offset = 0x10000000;
   CHECK(DobbyResolveModuleAddress(module, &spec, &target) == RS_FAILED);
   // An exported dependency symbol must not resolve outside the chosen module.
   spec.symbol = "getpid";
