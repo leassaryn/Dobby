@@ -38,6 +38,8 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | M4 (constexpr shift helpers, enum class conversions) | `adc71a8` |
 | M5 (curated warning set, clang-tidy, nullptr sweep, virtual `CodeBufferBase` destructor) | `84dcf8f` |
 | Cache maintenance consolidated in `memory/exec_memory` | `79cf543` |
+| C++26 detection header and `DOBBY_ASSUME` groundwork | `9676977` |
+| Dynamic symbol lookup through GNU/SysV hash tables | `3c0bc24` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
@@ -76,4 +78,7 @@ The graph is now acyclic at module granularity. `architecture` depends only on
 - The optional emulator test targets (`DOBBY_BUILD_RELOCATION_EMULATOR_TESTS`)
   were updated for the `CodeAllocator` signature but cannot be built here without
   capstone/unicorn and llvm-mc.
+- `ElfFindDynamicSymbol` matches an unversioned name. Version-aware
+  definition lookup (`DT_VERSYM`/`DT_VERNEED` on defined symbols) is still not
+  implemented.
 - Supported targets and limitations are recorded in `docs/support-matrix.md`.
