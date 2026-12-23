@@ -28,7 +28,6 @@ const int kMmapFd = -1;
 
 const int kMmapFdOffset = 0;
 
-// ================================================================
 // base :: Thread
 
 using namespace base;
@@ -76,7 +75,6 @@ bool Thread::Start() {
   return true;
 }
 
-// ================================================================
 // base :: OSMemory
 
 static int GetProtectionFromMemoryPermission(MemoryPermission access) {
@@ -164,7 +162,6 @@ bool OSMemory::SetPermission(void *address, int size, MemoryPermission access) {
   return ret == 0;
 }
 
-// ================================================================
 // base :: OSPrint
 
 void OSPrint::Print(const char *format, ...) {

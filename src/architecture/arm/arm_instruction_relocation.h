@@ -104,7 +104,6 @@ private:
   bool used_for_branch_;
 };
 
-// ================================================================
 // ThumbAssembler
 
 class ThumbAssembler : public Assembler {
@@ -130,7 +129,6 @@ public:
     buffer_->Emit32(value);
   }
 
-  // =====
   void t1_nop() {
     EmitInt16(0xbf00);
   }
@@ -142,7 +140,6 @@ public:
     EmitInt16(0xe000 | imm11);
   }
 
-  // =====
   void t2_b(uint32_t imm) {
     EmitThumb2Branch(AL, imm, false);
   }
@@ -153,7 +150,6 @@ public:
     UNIMPLEMENTED();
   }
 
-  // =====
   void t2_ldr(Register dst, const MemOperand &src) {
     // WARNNING: literal ldr, base = ALIGN(pc, 4)
     EmitThumb2LoadStore(true, dst, src);
@@ -210,7 +206,6 @@ private:
     }
   }
 
-  // =====
   void EmitThumb2Branch(Condition cond, int32_t imm, bool link) {
     uint32_t operand = imm >> 1;
     if (!CheckEncoding(cond == AL && imm % 2 == 0 && imm >= -(1 << 24) && imm < (1 << 24)))
@@ -239,7 +234,6 @@ private:
   }
 };
 
-// ================================================================
 // ThumbTurboAssembler
 
 class ThumbTurboAssembler : public ThumbAssembler {
@@ -254,7 +248,6 @@ public:
     UNREACHABLE();
 
 // t1_ldr: rt can't be PC register
-// ===
 #if 0
     if (label->is_bound()) {
       const int64_t dest = label->pos() - buffer_.Size();
@@ -287,7 +280,6 @@ public:
     }
   }
 
-  // ================================================================
   // ThumbRelocLabelEntry
 
   void ThumbPseudoBind(ThumbPseudoLabel *label) {

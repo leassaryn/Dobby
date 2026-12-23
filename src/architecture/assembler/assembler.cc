@@ -3,7 +3,7 @@
 
 namespace zz {
 
-// ===== Label =====
+// Label
 
 bool Label::is_bound() const {
   return pos_ < 0;

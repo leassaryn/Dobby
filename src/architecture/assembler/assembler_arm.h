@@ -39,7 +39,7 @@ constexpr Register VOLATILE_REGISTER = r12;
 #define Rn(rn) (rn.code() << kRnShift)
 #define Rm(rm) (rm.code() << kRmShift)
 
-// ===== PseudoLabel =====
+// PseudoLabel
 
 class PseudoLabel : public Label {
 public:
@@ -127,7 +127,6 @@ private:
   bool branch_;
 };
 
-// ================================================================
 // Operand
 
 class Operand {
@@ -165,7 +164,6 @@ private:
   friend class EncodeUtility;
 };
 
-// ================================================================
 // MemOperand
 
 class MemOperand {
@@ -258,7 +256,6 @@ public:
   }
 };
 
-// ================================================================
 // Assembler
 
 class Assembler : public AssemblerBase {
@@ -389,7 +386,6 @@ public:
 
 }; // namespace arm
 
-// ================================================================
 // TurboAssembler
 
 class TurboAssembler : public Assembler {
@@ -422,7 +418,6 @@ public:
   void Move32Immeidate(Register, const Operand &, Condition = AL) {
   }
 
-  // ================================================================
   // RelocLabelEntry
 
   void PseudoBind(PseudoLabel *label) {

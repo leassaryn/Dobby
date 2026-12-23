@@ -41,7 +41,6 @@ constexpr Register TMP_REG_0 = X(ARM64_TMP_REG_NDX_0);
 #define Rn(rn) (rn.code() << kRnShift)
 #define Rm(rm) (rm.code() << kRmShift)
 
-// ================================================================
 // PseudoLabel
 
 class PseudoLabel : public Label {
@@ -130,7 +129,6 @@ private:
   uint64_t data_;
 };
 
-// ================================================================
 // Operand
 
 class Operand {
@@ -145,8 +143,6 @@ public:
       : immediate_(0), reg_(reg), shift_(NO_SHIFT), extend_(extend), shift_extent_imm_(shift_imm) {
   }
 
-  // =====
-
   bool IsImmediate() const {
     return reg_.Is(InvalidRegister);
   }
@@ -156,8 +152,6 @@ public:
   bool IsExtendedRegister() const {
     return /* reg_.IsValid() && */ (extend_ != NO_EXTEND);
   }
-
-  // =====
 
   Register reg() const {
     DCHECK((IsShiftedRegister() || IsExtendedRegister()));
@@ -188,7 +182,6 @@ private:
   int32_t shift_extent_imm_;
 };
 
-// ================================================================
 // MemOperand
 
 class MemOperand {
@@ -276,7 +269,6 @@ private:
   AddrMode addrmode_;
 };
 
-// ================================================================
 // OpEncode
 
 class OpEncode {
@@ -348,7 +340,6 @@ public:
   }
 };
 
-// ================================================================
 // Assembler
 
 class Assembler : public AssemblerBase {
@@ -641,7 +632,6 @@ private:
   }
 };
 
-// ================================================================
 // TurboAssembler
 
 class TurboAssembler : public Assembler {
@@ -699,7 +689,6 @@ public:
     add(rd, rd, to_PAGEOFF);
   }
 
-  // ================================================================
   // PseudoLabel
 
   void PseudoBind(PseudoLabel *label) {

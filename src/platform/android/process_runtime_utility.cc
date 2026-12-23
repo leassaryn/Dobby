@@ -12,7 +12,6 @@
 
 #include <vector>
 
-// ================================================================
 // GetProcessMemoryLayout
 
 static bool memory_region_comparator(MemoryRegion a, MemoryRegion b) {
@@ -91,7 +90,6 @@ std::vector<MemoryRegion> ProcessRuntimeUtility::GetProcessMemoryLayout() {
   return ProcessMemoryLayout;
 }
 
-// ================================================================
 // GetProcessModuleMap
 
 static std::vector<RuntimeModule> get_process_map_with_proc_maps() {

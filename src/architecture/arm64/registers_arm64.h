@@ -38,8 +38,6 @@ public:
     return CPURegister(code, size, type);
   }
 
-  // =====
-
   static constexpr CPURegister X(int code) {
     return CPURegister(code, 64, RegisterType::kRegister_64);
   }
@@ -55,8 +53,6 @@ public:
   static constexpr CPURegister InvalidRegister() {
     return CPURegister(0, 0, RegisterType::kInvalid);
   }
-
-  // =====
 
   using RegisterBase::Is;
 
@@ -75,8 +71,6 @@ public:
   bool IsVRegister() const {
     return reg_type_ > RegisterType::kVRegister;
   }
-
-  // =====
 
   RegisterType type() const {
     return reg_type_;
@@ -120,8 +114,6 @@ GENERAL_REGISTER_CODE_LIST(DEFINE_VREGISTERS)
 
 #undef DEFINE_REGISTER
 // clang-format on
-
-// =====
 
 constexpr Register wzr = w31;
 constexpr Register xzr = x31;

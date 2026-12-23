@@ -64,17 +64,17 @@ public:
     return condition && valid_;
   }
 
-  // === IP / PC register ===
+  // IP / PC register
 
   int ip_offset() const;
 
   int pc_offset() const;
 
-  // === CodeBuffer ===
+  // CodeBuffer
 
   CodeBuffer *GetCodeBuffer();
 
-  // === Realized Address ===
+  // Realized Address
 
   virtual void *GetRealizedAddress();
 

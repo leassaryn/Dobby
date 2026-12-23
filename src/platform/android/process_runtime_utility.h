@@ -13,12 +13,10 @@ typedef struct _RuntimeModule {
 
 class ProcessRuntimeUtility {
 public:
-  // ================================================================
   // Process Memory
 
   static std::vector<MemoryRegion> GetProcessMemoryLayout();
 
-  // ================================================================
   // Process Module
 
   static std::vector<RuntimeModule> GetProcessModuleMap();

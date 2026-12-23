@@ -6,7 +6,6 @@
 #include "support/memory_types.h"
 
 namespace base {
-// ================================================================
 // base :: ThreadLocalStorageInterface
 
 class ThreadLocalStorageInterface {
@@ -28,7 +27,6 @@ class ThreadLocalStorageInterface {
   }
 };
 
-// ================================================================
 // base :: Thread
 
 typedef void *ThreadHandle;
@@ -61,13 +59,12 @@ private:
 };
 } // namespace base
 
-// ================================================================
 // base :: OSMemory
 
 class OSMemory {
 public:
   static int PageSize();
-  
+
   static int AllocPageSize();
 
   static void *Allocate(void *address, int size, MemoryPermission access);
@@ -79,7 +76,6 @@ public:
   static bool SetPermission(void *address, int size, MemoryPermission access);
 };
 
-// ================================================================
 // base :: OSPrint
 
 class OSPrint {

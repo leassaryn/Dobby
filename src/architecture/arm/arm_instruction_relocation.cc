@@ -80,7 +80,6 @@ static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t inst
       RelocLabelEntry *pseudoDataLabel = new RelocLabelEntry(target_address);
       _ AppendRelocLabelEntry(pseudoDataLabel);
 
-      // ===
       if (regRt.code() == pc.code()) {
         _ Ldr(VOLATILE_REGISTER, pseudoDataLabel);
         _ ldr(regRt, MemOperand(VOLATILE_REGISTER));
@@ -91,7 +90,6 @@ static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t inst
         else
           _ ldr(regRt, MemOperand(regRt));
       }
-      // ===
       is_instr_relocated = true;
     } while (0);
   }
@@ -133,9 +131,7 @@ static void ARMRelocateSingleInstr(TurboAssembler *turbo_assembler, int32_t inst
           Register regRd = Register::R(Rd);
           RelocLabelEntry *pseudoDataLabel = new RelocLabelEntry(target_address);
           _ AppendRelocLabelEntry(pseudoDataLabel);
-          // ===
           _ Ldr(regRd, pseudoDataLabel);
-          // ===
           is_instr_relocated = true;
         } while (0);
 
@@ -377,7 +373,6 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
       int32_t label = (S << 20) | (J2 << 19) | (J1 << 18) | (imm6 << 12) | (imm11 << 1);
       addr32_t val = from_pc + label;
 
-      // ===
       imm11 = 0x4 >> 1;
       _ EmitInt16(inst1 & 0xffc0);           // clear imm6
       _ EmitInt16((inst2 & 0xd000) | imm11); // 1. clear J1, J2, origin_imm12 2. set new imm11
@@ -385,7 +380,6 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
       _ t2_b(4);
       _ t2_ldr(pc, MemOperand(pc, 0));
       _ EmitAddress(val + THUMB_ADDRESS_FLAG);
-      // ===
       is_instr_relocated = true;
     }
 
@@ -404,7 +398,6 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
 
       _ t2_ldr(pc, MemOperand(pc, 0));
       _ EmitAddress(val + THUMB_ADDRESS_FLAG);
-      // ===
       is_instr_relocated = true;
     }
 
@@ -425,7 +418,6 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
       _ t2_b(8);
       _ t2_ldr(pc, MemOperand(pc, 0));
       _ EmitAddress(val + THUMB_ADDRESS_FLAG);
-      // =====
       is_instr_relocated = true;
     }
 
@@ -446,7 +438,6 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
       _ t2_b(8);
       _ t2_ldr(pc, MemOperand(pc, 0));
       _ EmitAddress(val);
-      // =====
       is_instr_relocated = true;
     }
   }
@@ -484,11 +475,9 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
           UNREACHABLE();
         }
 
-        // ===
         _ t2_ldr(Register::R(rd), MemOperand(pc, 4));
         _ t2_b(0);
         _ EmitAddress(val);
-        // ===
         is_instr_relocated = true;
       }
     }
@@ -511,12 +500,10 @@ static void Thumb2RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
     val = ALIGN_FLOOR(val, 4);
 
     Register regRt = Register::R(rt);
-    // =====
     _ t2_ldr(regRt, MemOperand(pc, 4));
     _ t2_b(4);
     _ EmitAddress(val);
     _ t2_ldr(regRt, MemOperand(regRt, 0));
-    // =====
     is_instr_relocated = true;
   }
 

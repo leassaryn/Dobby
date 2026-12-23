@@ -49,8 +49,6 @@ enum InstructionFields {
 #define OPT_D(op, attribute) op##_d_##attribute
 #define OPT_Q(op, attribute) op##_q_##attribute
 
-// =====
-
 // Exception.
 enum ExceptionOp {
   ExceptionFixed = 0xD4000000,
@@ -67,8 +65,6 @@ enum ExceptionOp {
   DCPS3 = ExceptionFixed | 0x00A00003
 };
 
-// =====
-
 // Unconditional branch.
 enum UnconditionalBranchOp {
   UnconditionalBranchFixed = 0x14000000,
@@ -78,8 +74,6 @@ enum UnconditionalBranchOp {
   B = UnconditionalBranchFixed | 0x00000000,
   BL = UnconditionalBranchFixed | 0x80000000
 };
-
-// =====
 
 // Unconditional branch to register.
 enum UnconditionalBranchToRegisterOp {
@@ -91,8 +85,6 @@ enum UnconditionalBranchToRegisterOp {
   BLR = UnconditionalBranchToRegisterFixed | 0x003F0000,
   RET = UnconditionalBranchToRegisterFixed | 0x005F0000
 };
-
-// =====
 
 enum LoadRegLiteralOp {
   LoadRegLiteralFixed = 0x18000000,
@@ -108,8 +100,6 @@ enum LoadRegLiteralOp {
   OPT_D(LDR, literal) = LoadRegLiteralSub(0b01, 1),
   OPT_Q(LDR, literal) = LoadRegLiteralSub(0b10, 1),
 };
-
-// =====
 
 // clang-format off
 #define LOAD_STORE_OP_LIST(V)   \
@@ -192,8 +182,6 @@ enum LoadStoreUnsignedOffset {
 #undef LOAD_STORE_UNSIGNED_OFFSET
 };
 
-// =====
-
 // clang-format off
 #define LOAD_STORE_PAIR_OP_LIST(V) \
   V(OP_W(STP),    0b00, 0, 0),   \
@@ -253,15 +241,11 @@ enum LoadStorePairPreIndexOp {
 #undef LOAD_STORE_PAIR_PRE_INDEX
 };
 
-// =====
-
 // Generic fields.
 enum GenericInstrField { SixtyFourBits = 0x80000000, ThirtyTwoBits = 0x00000000, FP32 = 0x00000000, FP64 = 0x00400000 };
 
 // Generic utils
 // #define sf(rd) (rd.Is64Bits() ? SixtyFourBits : ThirtyTwoBits)
-
-// =====
 
 // Move wide immediate.
 enum MoveWideImmediateOp {
@@ -282,8 +266,6 @@ enum MoveWideImmediateOp {
   OP_W(MOVK) = MoveWideImmediateFixed | MOVK,
   OP_X(MOVK) = MoveWideImmediateFixed | MOVK | SixtyFourBits
 };
-
-// =====
 
 enum AddSubImmediateOp {
   AddSubImmediateFixed = 0x11000000,
@@ -335,8 +317,6 @@ enum AddSubExtendedOp {
   OPT_X(SUB, extend) = AddSubExtendedOpSub(1, 1, 0),
   OPT_X(SUBS, extend) = AddSubExtendedOpSub(1, 1, 1)
 };
-
-// =====
 
 // Logical (immediate and shifted register).
 enum LogicalOp {

@@ -51,7 +51,7 @@ __attribute__((naked)) void closure_bridge_template() {
   xASM("str x1, [sp, #0]");
 #endif
 
-  // ======= Jump to UnifiedInterface Bridge Handle =======
+  // Jump to UnifiedInterface Bridge Handle
 
   // prepare args
   // @x0: data_address
@@ -60,7 +60,7 @@ __attribute__((naked)) void closure_bridge_template() {
   xASM("mov x1, x14");
   xASM("bl " xcdecl("intercept_routing_common_bridge_handler"));
 
-  // ======= RegisterContext Restore =======
+  // RegisterContext Restore
   // restore x0
   xASM("ldr x0, [sp, #8]");
   xASM("add sp, sp, #(2*8)");
