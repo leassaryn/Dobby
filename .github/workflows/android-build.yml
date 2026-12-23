@@ -47,8 +47,10 @@ jobs:
           --ndk "${{ steps.ndk.outputs.ndk-path }}"
           --abi ${{ matrix.abi }} --configuration ${{ matrix.configuration }}
           --library ${{ matrix.library }} --api 30 --tests --prefab
+      # Debug shared builds keep symbols visible for debugging (CMakeLists only
+      # hides them when DOBBY_DEBUG is off), so the export check is Release-only.
       - name: Check exported symbols
-        if: matrix.library == 'shared'
+        if: matrix.library == 'shared' && matrix.configuration == 'Release'
         run: >-
           python3 scripts/check-public-symbols.py
           --ndk "${{ steps.ndk.outputs.ndk-path }}"
