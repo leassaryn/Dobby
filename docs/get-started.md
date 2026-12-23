@@ -23,18 +23,12 @@ DobbyHook((void *)fread, (void *)fake_fread, (void **)&origin_fread);
 
 uintptr_t getCallFirstArg(RegisterContext *ctx) {
   uintptr_t result;
-#if defined(_M_X64) || defined(__x86_64__)
-#if defined(_WIN32)
-  result = ctx->general.regs.rcx;
-#else
-  result = ctx->general.regs.rdi;
-#endif
-#elif defined(__arm64__) || defined(__aarch64__)
+#if defined(__arm64__) || defined(__aarch64__)
   result = ctx->general.regs.x0;
 #elif defined(__arm__)
   result = ctx->general.regs.r0;
 #else
-#error "Not Support Architecture."
+#error "Only ARM and ARM64 are supported."
 #endif
   return result;
 }

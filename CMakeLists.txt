@@ -371,7 +371,12 @@ configure_package_config_file(cmake/DobbyConfig.cmake.in ${CMAKE_CURRENT_BINARY_
   INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Dobby)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/DobbyConfig.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Dobby)
 
+if(DOBBY_BUILD_EXAMPLES)
+  add_subdirectory(example)
+endif()
+
 option(DOBBY_BUILD_TESTS "Build on-device Android regression tests" OFF)
+option(DOBBY_BUILD_EXAMPLES "Build the example programs" OFF)
 if(DOBBY_BUILD_TESTS)
   enable_testing()
   find_package(Threads REQUIRED)

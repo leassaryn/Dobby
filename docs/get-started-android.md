@@ -53,10 +53,8 @@ uintptr_t getCallFirstArg(RegisterContext *ctx) {
   return ctx->general.regs.x0;
 #elif defined(__arm__)
   return ctx->general.regs.r0;
-#elif defined(__x86_64__)
-  return ctx->general.regs.rdi;
 #else
-#error "Not Support Architecture."
+#error "Only ARM and ARM64 are supported."
 #endif
 }
 

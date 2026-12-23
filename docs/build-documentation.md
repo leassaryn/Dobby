@@ -21,8 +21,9 @@ Repeat with each ABI and a distinct build directory. Set
 `DOBBY_GENERATE_SHARED=ON` for `libdobby.so` instead of `libdobby.a`.
 Other options: `NearBranch`, `DynamicBinaryInstrument`,
 `FullFloatingPointRegisterPack`, `Plugin.SymbolResolver`,
-`Plugin.LinkerLoadCallback`. These default ON; BionicLinkerRestriction defaults
-OFF. Debug builds enable debug logging.
+`Plugin.LinkerLoadCallback`. These default ON; BionicLinkerRestriction and
+`DOBBY_BUILD_EXAMPLES` default OFF. The examples option builds the programs in
+`example/` against the library. Debug builds enable debug logging.
 
 ## Python builder
 
