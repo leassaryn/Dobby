@@ -178,6 +178,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   src/runtime/module_import.cpp
   src/runtime/plugin_support/diagnostics.cpp
   src/runtime/plugin_support/deferred_hooks.cpp
+  src/runtime/plugin_support/module_activity.cpp
   src/core/hook_lifecycle.cpp
   src/core/dobby_error.cpp
   src/core/dobby.cpp

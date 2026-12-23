@@ -5,6 +5,7 @@
 #include "runtime/plugin_support/packed_relocations.h"
 #include "runtime/elf_image.h"
 #include "runtime/elf_symbols.h"
+#include "runtime/plugin_support/module_activity.h"
 #include <dlfcn.h>
 #include <link.h>
 #include <elf.h>
@@ -205,18 +206,11 @@ PUBLIC int DobbyReleaseModule(DobbyModuleHandle handle) {
     for (const auto &[id, entry] : Imports())
       if (it->second->Contains(reinterpret_cast<uintptr_t>(entry.replacement) & ~uintptr_t{1}, 1))
         check.busy = true;
-#ifdef DOBBY_HAS_LINKER_CALLBACK
-    extern bool DobbyCallbacksUseRange(uintptr_t start, size_t size);
     for (const auto &h : it->second->headers)
-      if (h.p_type == PT_LOAD && DobbyCallbacksUseRange(it->second->base + h.p_vaddr, h.p_memsz))
+      if (h.p_type == PT_LOAD && dobby::ModuleRangeInUse(it->second->base + h.p_vaddr, h.p_memsz))
         check.busy = true;
-#endif
     for (const auto &h : it->second->headers)
       if (h.p_type == PT_LOAD && DobbyCoordinatorUsesRange(it->second->base + h.p_vaddr, h.p_memsz))
-        check.busy = true;
-    extern bool DobbyDeferredUsesRange(uintptr_t, size_t);
-    for (const auto &h : it->second->headers)
-      if (h.p_type == PT_LOAD && DobbyDeferredUsesRange(it->second->base + h.p_vaddr, h.p_memsz))
         check.busy = true;
     if (check.busy)
       return DobbyFailure(DOBBY_ERROR_BUSY);

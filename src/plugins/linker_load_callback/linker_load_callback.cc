@@ -3,6 +3,7 @@
 #include "core/interceptor.h"
 #include "support/diagnostics.h"
 #include "core/hook_lifecycle.h"
+#include "runtime/plugin_support/module_activity.h"
 
 #include <dlfcn.h>
 
@@ -167,7 +168,9 @@ PUBLIC int DobbyStopImageLoadMonitor(void) {
   return DobbySuccess();
 }
 
-bool DobbyCallbacksUseRange(uintptr_t start, size_t size) {
+namespace {
+
+bool CallbacksUseRange(uintptr_t start, size_t size) {
   std::lock_guard<std::mutex> lock(callback_mutex);
   for (const auto &entry : Callbacks()) {
     uintptr_t address = reinterpret_cast<uintptr_t>(entry->function) & ~uintptr_t{1};
@@ -176,6 +179,16 @@ bool DobbyCallbacksUseRange(uintptr_t start, size_t size) {
   }
   return false;
 }
+
+// The runtime queries registered predicates before releasing a module, so it
+// does not need to link against this optional plugin.
+struct RangeRegistration {
+  RangeRegistration() {
+    dobby::RegisterModuleRangePredicate(CallbacksUseRange);
+  }
+} range_registration;
+
+} // namespace
 
 void DobbyGetImageMonitorState(size_t &count, int &active) {
   std::lock_guard<std::mutex> lock(callback_mutex);

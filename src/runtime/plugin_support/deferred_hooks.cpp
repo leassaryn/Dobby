@@ -1,6 +1,7 @@
 #include "support/dobby_internal.h"
 #include "support/diagnostics.h"
 #include "core/interceptor.h"
+#include "runtime/plugin_support/module_activity.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -276,7 +277,9 @@ PUBLIC int DobbyShutdownPlugins(void) {
 #endif
   return DobbySetLinkerNamespaceBypass(0);
 }
-bool DobbyDeferredUsesRange(uintptr_t start, size_t size) {
+namespace {
+
+bool DeferredUsesRange(uintptr_t start, size_t size) {
   for (const auto &[id, e] : Entries()) {
     const auto address = reinterpret_cast<uintptr_t>(e->replacement) & ~uintptr_t{1};
     if (!e->cancelling && address >= start && address - start < size)
@@ -284,6 +287,14 @@ bool DobbyDeferredUsesRange(uintptr_t start, size_t size) {
   }
   return false;
 }
+
+struct RangeRegistration {
+  RangeRegistration() {
+    dobby::RegisterModuleRangePredicate(DeferredUsesRange);
+  }
+} range_registration;
+
+} // namespace
 
 #ifndef DOBBY_HAS_LINKER_BYPASS
 PUBLIC int DobbySetLinkerNamespaceBypass(int enabled) {
