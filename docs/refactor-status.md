@@ -20,6 +20,10 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Unused patcher include removed | `27181f1` |
 | `HookRouting` interface; core no longer includes backend | `152c27f` |
 | Fixed instruction corpora for ARM/ARM64 decoding | `cf85d50` |
+| Memory chunk shared through `support/memory_types.h` | `fc91218` |
+| `CodeAllocator` contract; architecture no longer includes memory | `ab3c25c` |
+| Code-memory accounting implemented in memory | `93e9603` |
+| Process maps moved to the platform layer | `06cf599` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
@@ -31,27 +35,29 @@ Includes between modules under `src/` at the time of writing:
 
 ```
 api          -> core, support
-architecture -> memory, support
+architecture -> support
 backend      -> architecture, core, memory, support
-core         -> architecture, memory, runtime, support
-memory       -> platform, runtime, support
+core         -> architecture, platform, support
+memory       -> platform, support
 platform     -> support
 plugins      -> core, runtime, support
 runtime      -> core, support
 ```
 
-`core -> backend` is gone. Cycles that remain are
-`architecture -> memory -> runtime -> core -> architecture` and
-`backend -> core -> ...`.
+The graph is now acyclic at module granularity. `architecture` depends only on
+`support` and its own subdirectories, and `core` no longer includes `backend`,
+`memory` or `runtime`.
 
 ## Known open items
 
-- `architecture -> memory`: relocators allocate executable chunks and the
-  assembly builder allocates from `MemoryArena`. The fix is an allocator
-  interface owned by `architecture` and implemented by `memory`.
-- `backend -> core` / `runtime -> core` / `plugins -> core`: these use hook
-  lifecycle and interceptor contracts. Either move the shared contracts to a
-  neutral header or record the edges as accepted in ADR-0005.
-- `memory -> runtime`: near allocation reads the process memory layout.
+- `backend -> core`, `runtime -> core`, `plugins -> core`: these use hook
+  lifecycle and interceptor contracts. The graph is acyclic, so ADR-0005 now
+  records them as allowed; a future step can still narrow them.
+- `core -> architecture`: target analysis uses the shared instruction plan and
+  relocation policy. That is deliberate until the policy moves behind a core-owned
+  interface.
 - `dobby_plugin_api_test` still fails at `tests/plugin_api_test.cc:260` exactly as
   in the baseline; it is not caused by the refactor.
+- The optional emulator test targets (`DOBBY_BUILD_RELOCATION_EMULATOR_TESTS`)
+  were updated for the `CodeAllocator` signature but cannot be built here without
+  capstone/unicorn and llvm-mc.
