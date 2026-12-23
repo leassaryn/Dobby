@@ -86,7 +86,7 @@ public:
       switch (instruction->type_) {
       case kLdrLiteral: {
         encoded = inst32 & 0xFF00001F;
-        encoded = encoded | LeftShift((offset >> 2), 19, 5);
+        encoded = encoded | dobby::LeftShift((offset >> 2), 19, 5);
       } break;
       default:
         UNREACHABLE();
@@ -251,10 +251,10 @@ public:
   }
 
   bool IsImmediateOffset() const {
-    return addrmode_ == Offset && regoffset_.type() == CPURegister::kInvalid;
+    return addrmode_ == Offset && regoffset_.type() == CPURegister::RegisterType::kInvalid;
   }
   bool IsRegisterOffset() const {
-    return addrmode_ == Offset && regoffset_.type() != CPURegister::kInvalid;
+    return addrmode_ == Offset && regoffset_.type() != CPURegister::RegisterType::kInvalid;
   }
   bool IsPreIndex() const {
     return addrmode_ == PreIndex;
@@ -288,7 +288,7 @@ public:
   // register operation size, 32 bits or 64 bits
   static int32_t sf(const Register &reg) {
     if (reg.Is64Bits())
-      return LeftShift(1, 1, 31);
+      return dobby::LeftShift(1, 1, 31);
     return 0;
   }
 
@@ -299,26 +299,26 @@ public:
   // register type, SIMD_FD register or general register
   static int32_t V(const Register &reg) {
     if (reg.IsVRegister())
-      return LeftShift(1, 1, 26);
+      return dobby::LeftShift(1, 1, 26);
     return 0;
   }
 
   // load or store
   static int32_t L(bool load_or_store) {
     if (load_or_store) {
-      return LeftShift(1, 1, 22);
+      return dobby::LeftShift(1, 1, 22);
     }
     return 0;
   }
 
   // shift type
   static int32_t shift(Shift shift) {
-    return LeftShift(shift, 2, 22);
+    return dobby::LeftShift(shift, 2, 22);
   }
 
   // LogicalShift
   static int32_t EncodeLogicalShift(const Register &rd, const Register &rn, const Operand &operand) {
-    return (sf(rd) | shift(operand.shift()) | Rm(operand.reg()) | LeftShift(operand.shift_extend_imm(), 6, 10) |
+    return (sf(rd) | shift(operand.shift()) | Rm(operand.reg()) | dobby::LeftShift(operand.shift_extend_imm(), 6, 10) |
             Rn(rn) | Rd(rd));
   }
 
@@ -335,7 +335,7 @@ public:
     }
 
     imm7 = (int)(addr.offset() >> scale);
-    return LeftShift(imm7, 7, 15);
+    return dobby::LeftShift(imm7, 7, 15);
   }
 
   // scale
@@ -383,7 +383,7 @@ public:
   void brk(int code) {
     if (!CheckEncoding(code >= 0 && code <= 65535))
       return;
-    Emit(BRK | LeftShift(code, 16, 5));
+    Emit(BRK | dobby::LeftShift(code, 16, 5));
   }
 
   void ret() {
@@ -395,8 +395,8 @@ public:
                        imm < (int64_t{1} << 32)))
       return;
 
-    int64_t immlo = LeftShift(bits(imm >> 12, 0, 1), 2, 29);
-    int64_t immhi = LeftShift(bits(imm >> 12, 2, 20), 19, 5);
+    int64_t immlo = dobby::LeftShift(bits(imm >> 12, 0, 1), 2, 29);
+    int64_t immhi = dobby::LeftShift(bits(imm >> 12, 2, 20), 19, 5);
     Emit(ADRP | Rd(rd) | immlo | immhi);
   }
 
@@ -448,19 +448,19 @@ public:
   void ldr(Register rt, int64_t imm) {
     LoadRegLiteralOp op;
     switch (rt.type()) {
-    case CPURegister::kRegister_32:
+    case CPURegister::RegisterType::kRegister_32:
       op = OPT_W(LDR, literal);
       break;
-    case CPURegister::kRegister_X:
+    case CPURegister::RegisterType::kRegister_X:
       op = OPT_X(LDR, literal);
       break;
-    case CPURegister::kSIMD_FP_Register_S:
+    case CPURegister::RegisterType::kSIMD_FP_Register_S:
       op = OPT_S(LDR, literal);
       break;
-    case CPURegister::kSIMD_FP_Register_D:
+    case CPURegister::RegisterType::kSIMD_FP_Register_D:
       op = OPT_D(LDR, literal);
       break;
-    case CPURegister::kSIMD_FP_Register_Q:
+    case CPURegister::RegisterType::kSIMD_FP_Register_Q:
       op = OPT_Q(LDR, literal);
       break;
     default:
@@ -473,7 +473,7 @@ public:
   void ldr(const CPURegister &rt, const MemOperand &src) {
     if (!CheckEncoding(Gpr(rt)))
       return;
-    LoadStore(rt.type() == CPURegister::kRegister_W ? OP_W(LDR) : OP_X(LDR), rt, src);
+    LoadStore(rt.type() == CPURegister::RegisterType::kRegister_W ? OP_W(LDR) : OP_X(LDR), rt, src);
   }
 
   void ldrsw(const Register &rt, const MemOperand &src) {
@@ -489,13 +489,13 @@ public:
   void str(const CPURegister &rt, const MemOperand &src) {
     if (!CheckEncoding(Gpr(rt)))
       return;
-    LoadStore(rt.type() == CPURegister::kRegister_W ? OP_W(STR) : OP_X(STR), rt, src);
+    LoadStore(rt.type() == CPURegister::RegisterType::kRegister_W ? OP_W(STR) : OP_X(STR), rt, src);
   }
 
   void ldp(const Register &rt, const Register &rt2, const MemOperand &src) {
-    if (rt.type() == Register::kSIMD_FP_Register_128) {
+    if (rt.type() == CPURegister::RegisterType::kSIMD_FP_Register_128) {
       LoadStorePair(OP_Q(LDP), rt, rt2, src);
-    } else if (rt.type() == Register::kRegister_X) {
+    } else if (rt.type() == CPURegister::RegisterType::kRegister_X) {
       LoadStorePair(OP_X(LDP), rt, rt2, src);
     } else {
       CheckEncoding(false);
@@ -503,9 +503,9 @@ public:
   }
 
   void stp(const Register &rt, const Register &rt2, const MemOperand &dst) {
-    if (rt.type() == Register::kSIMD_FP_Register_128) {
+    if (rt.type() == CPURegister::RegisterType::kSIMD_FP_Register_128) {
       LoadStorePair(OP_Q(STP), rt, rt2, dst);
-    } else if (rt.type() == Register::kRegister_X) {
+    } else if (rt.type() == CPURegister::RegisterType::kRegister_X) {
       LoadStorePair(OP_X(STP), rt, rt2, dst);
     } else {
       CheckEncoding(false);
@@ -555,7 +555,7 @@ private:
   void EmitLoadRegLiteral(LoadRegLiteralOp op, CPURegister rt, int64_t imm) {
     if (!CheckEncoding(rt.code() >= 0 && rt.code() < 32 && ScaledSigned(imm, 19, 4)))
       return;
-    const int32_t encoding = op | LeftShift(imm / 4, 19, 5) | Rt(rt);
+    const int32_t encoding = op | dobby::LeftShift(imm / 4, 19, 5) | Rt(rt);
     Emit(encoding);
   }
 
@@ -565,11 +565,12 @@ private:
                        addr.offset() % (int64_t{1} << scale) == 0 && (addr.offset() >> scale) <= 4095))
       return;
     const int64_t imm12 = addr.offset() >> scale;
-    Emit(static_cast<int>(LoadStoreUnsignedOffsetFixed) | op | LeftShift(imm12, 12, 10) | Rn(addr.base()) | Rt(rt));
+    Emit(static_cast<int>(LoadStoreUnsignedOffsetFixed) | op | dobby::LeftShift(imm12, 12, 10) | Rn(addr.base()) |
+         Rt(rt));
   }
 
   void LoadStorePair(LoadStorePairOp op, CPURegister rt, CPURegister rt2, const MemOperand &addr) {
-    const int scale = rt.type() == CPURegister::kSIMD_FP_Register_Q ? 16 : 8;
+    const int scale = rt.type() == CPURegister::RegisterType::kSIMD_FP_Register_Q ? 16 : 8;
     if (!CheckEncoding(rt.type() == rt2.type() && rt.code() >= 0 && rt.code() < 32 && rt2.code() >= 0 &&
                        rt2.code() < 32 && Gpr(addr.base()) && addr.base().Is64Bits() && !addr.IsRegisterOffset() &&
                        ScaledSigned(addr.offset(), 7, scale)))
@@ -598,8 +599,8 @@ private:
     else
       shift = 0;
 
-    int32_t imm16 = LeftShift(imm, 16, 5);
-    Emit(MoveWideImmediateFixed | op | OpEncode::sf(rd) | LeftShift(shift, 2, 21) | imm16 | Rd(rd));
+    int32_t imm16 = dobby::LeftShift(imm, 16, 5);
+    Emit(MoveWideImmediateFixed | op | OpEncode::sf(rd) | dobby::LeftShift(shift, 2, 21) | imm16 | Rd(rd));
   }
 
   void AddSubImmediate(const Register &rd, const Register &rn, const Operand &operand, AddSubImmediateOp op) {
@@ -608,7 +609,7 @@ private:
       return;
     if (operand.IsImmediate()) {
       int64_t immediate = operand.Immediate();
-      int32_t imm12 = LeftShift(immediate, 12, 10);
+      int32_t imm12 = dobby::LeftShift(immediate, 12, 10);
       Emit(op | Rd(rd) | Rn(rn) | imm12);
     } else {
       UNREACHABLE();

@@ -9,7 +9,7 @@ namespace arm64 {
 
 class CPURegister : RegisterBase {
 public:
-  enum RegisterType {
+  enum class RegisterType {
     kRegister_32,
     kRegister_W = kRegister_32,
     kRegister_64,
@@ -41,19 +41,19 @@ public:
   // =====
 
   static constexpr CPURegister X(int code) {
-    return CPURegister(code, 64, kRegister_64);
+    return CPURegister(code, 64, RegisterType::kRegister_64);
   }
 
   static constexpr CPURegister W(int code) {
-    return CPURegister(code, 32, kRegister_32);
+    return CPURegister(code, 32, RegisterType::kRegister_32);
   }
 
   static constexpr CPURegister Q(int code) {
-    return CPURegister(code, 128, kSIMD_FP_Register_128);
+    return CPURegister(code, 128, RegisterType::kSIMD_FP_Register_128);
   }
 
   static constexpr CPURegister InvalidRegister() {
-    return CPURegister(0, 0, kInvalid);
+    return CPURegister(0, 0, RegisterType::kInvalid);
   }
 
   // =====
@@ -69,11 +69,11 @@ public:
   }
 
   bool IsRegister() const {
-    return reg_type_ < kRegister;
+    return reg_type_ < RegisterType::kRegister;
   }
 
   bool IsVRegister() const {
-    return reg_type_ > kVRegister;
+    return reg_type_ > RegisterType::kVRegister;
   }
 
   // =====
@@ -104,17 +104,17 @@ typedef CPURegister VRegister;
 #define DEFINE_REGISTER(register_class, name, ...) constexpr register_class name = register_class::Create(__VA_ARGS__)
 
 #define DEFINE_REGISTERS(N)                                                                                            \
-  DEFINE_REGISTER(Register, w##N, N, 32, CPURegister::kRegister_32);                                                                 \
-  DEFINE_REGISTER(Register, x##N, N, 64, CPURegister::kRegister_64);
+  DEFINE_REGISTER(Register, w##N, N, 32, CPURegister::RegisterType::kRegister_32);                                                   \
+  DEFINE_REGISTER(Register, x##N, N, 64, CPURegister::RegisterType::kRegister_64);
     GENERAL_REGISTER_CODE_LIST(DEFINE_REGISTERS)
 #undef DEFINE_REGISTERS
 
 #define DEFINE_VREGISTERS(N)  \
-  DEFINE_REGISTER(VRegister, b##N, N, 8, CPURegister::kSIMD_FP_Register_8);                                                                \
-  DEFINE_REGISTER(VRegister, h##N, N, 16, CPURegister::kSIMD_FP_Register_16);                                                                \
-  DEFINE_REGISTER(VRegister, s##N, N, 32, CPURegister::kSIMD_FP_Register_32);                                                                \
-  DEFINE_REGISTER(VRegister, d##N, N, 64, CPURegister::kSIMD_FP_Register_64);                                                                \
-  DEFINE_REGISTER(VRegister, q##N, N, 128, CPURegister::kSIMD_FP_Register_128);                                                                \
+  DEFINE_REGISTER(VRegister, b##N, N, 8, CPURegister::RegisterType::kSIMD_FP_Register_8);                                                                \
+  DEFINE_REGISTER(VRegister, h##N, N, 16, CPURegister::RegisterType::kSIMD_FP_Register_16);                                                                \
+  DEFINE_REGISTER(VRegister, s##N, N, 32, CPURegister::RegisterType::kSIMD_FP_Register_32);                                                                \
+  DEFINE_REGISTER(VRegister, d##N, N, 64, CPURegister::RegisterType::kSIMD_FP_Register_64);                                                                \
+  DEFINE_REGISTER(VRegister, q##N, N, 128, CPURegister::RegisterType::kSIMD_FP_Register_128);                                                                \
 GENERAL_REGISTER_CODE_LIST(DEFINE_VREGISTERS)
 #undef DEFINE_VREGISTERS
 

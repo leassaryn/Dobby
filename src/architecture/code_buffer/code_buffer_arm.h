@@ -8,8 +8,6 @@ typedef int16_t thumb1_inst_t;
 typedef int32_t thumb2_inst_t;
 
 class CodeBuffer : public CodeBufferBase {
-  enum ExecuteState { ARMExecuteState, ThumbExecuteState };
-
 public:
   CodeBuffer() : CodeBufferBase() {
   }

@@ -109,16 +109,10 @@ CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *routing, addr
   return patch.GetCodeBuffer()->Copy();
 }
 CodeBufferBase *GenerateNormalTrampolineBuffer(addr_t from, addr_t to) {
-  enum ExecuteState { ARMExecuteState, ThumbExecuteState };
-
   // set instruction running state
-  ExecuteState execute_state_;
-  execute_state_ = ARMExecuteState;
-  if ((addr_t)from % 2) {
-    execute_state_ = ThumbExecuteState;
-  }
+  const ExecuteState execute_state = (addr_t)from % 2 ? ExecuteState::Thumb : ExecuteState::Arm;
 
-  if (execute_state_ == ARMExecuteState) {
+  if (execute_state == ExecuteState::Arm) {
     return generate_arm_trampoline(from, to);
   } else {
     // Check if needed pc align, (relative pc instructions needed 4 align)

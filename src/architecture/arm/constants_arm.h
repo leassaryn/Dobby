@@ -3,6 +3,9 @@
 
 enum AddrMode { Offset = 0, PreIndex = 1, PostIndex = 2 };
 
+// Instruction set state for the ARM32 assembler and trampoline generators.
+enum class ExecuteState { Arm, Thumb };
+
 enum Condition {
   EQ = 0,  // equal
   NE = 1,  // not equal

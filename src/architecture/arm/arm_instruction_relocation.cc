@@ -200,7 +200,7 @@ static void Thumb1RelocateSingleInstr(ThumbTurboAssembler *turbo_assembler, Lite
         val = from_pc;
 
         uint16_t rewrite_inst = 0;
-        rewrite_inst = (instr & 0xff87) | LeftShift((VOLATILE_REGISTER.code()), 4, 3);
+        rewrite_inst = (instr & 0xff87) | dobby::LeftShift((VOLATILE_REGISTER.code()), 4, 3);
 
         ThumbRelocLabelEntry *label = new ThumbRelocLabelEntry(val, false);
         _ AppendRelocLabelEntry(label);
@@ -736,7 +736,7 @@ void gen_thumb_relocate_code(LiteMutableArray *relo_map, ThumbTurboAssembler *tu
   bool is_relocate_interrupted = buffer_cursor < ((addr_t)buffer + predefined_relocate_size);
   if (is_relocate_interrupted) {
     *execute_state_changed_pc_ptr = execute_state_changed_pc;
-    turbo_assembler_->SetExecuteState(ARMExecuteState);
+    turbo_assembler_->SetExecuteState(ExecuteState::Arm);
   }
 }
 
@@ -854,13 +854,13 @@ relocate_remain:
       arm_turbo_assembler_.ClearCodeBuffer();
       return;
     }
-    if (thumb_turbo_assembler_.GetExecuteState() == ARMExecuteState) {
+    if (thumb_turbo_assembler_.GetExecuteState() == ExecuteState::Arm) {
       // relocate interrupt as execute state changed
       if (execute_state_changed_pc < origin_chunk.raw_instruction_start() + origin_chunk.raw_instruction_size()) {
         // re-init the origin
         int relocate_remain_size =
             origin_chunk.raw_instruction_start() + origin_chunk.raw_instruction_size() - execute_state_changed_pc;
-        // current execute state is ARMExecuteState, so not need `+ THUMB_ADDRESS_FLAG`
+        // current execute state is ExecuteState::Arm, so not need `+ THUMB_ADDRESS_FLAG`
         origin_chunk.re_init_region_range(execute_state_changed_pc, relocate_remain_size);
 
         // update buffer
@@ -879,13 +879,13 @@ relocate_remain:
                           &execute_state_changed_pc);
     if (DobbyGetLastError() != DOBBY_ERROR_NONE)
       return;
-    if (arm_turbo_assembler_.GetExecuteState() == ThumbExecuteState) {
+    if (arm_turbo_assembler_.GetExecuteState() == ExecuteState::Thumb) {
       // relocate interrupt as execute state changed
       if (execute_state_changed_pc < origin_chunk.raw_instruction_start() + origin_chunk.raw_instruction_size()) {
         // re-init the origin
         int relocate_remain_size =
             origin_chunk.raw_instruction_start() + origin_chunk.raw_instruction_size() - execute_state_changed_pc;
-        // current execute state is ThumbExecuteState, add THUMB_ADDRESS_FLAG
+        // current execute state is ExecuteState::Thumb, add THUMB_ADDRESS_FLAG
         origin_chunk.re_init_region_range(execute_state_changed_pc + THUMB_ADDRESS_FLAG, relocate_remain_size);
 
         // update buffer

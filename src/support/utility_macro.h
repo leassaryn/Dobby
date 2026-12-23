@@ -1,15 +1,39 @@
 #pragma once
 
+#include <type_traits>
+#include <utility>
+
 // offset of struct member
-#define OFFSETOF(TYPE, ELEMENT) ((size_t) & (((TYPE *)0)->ELEMENT))
+#define OFFSETOF(TYPE, ELEMENT) ((size_t)&(((TYPE *)0)->ELEMENT))
 
 // assert
 #include <assert.h>
 #define ASSERT(X)
 
-// left/right shift
-#define LeftShift(a, b, c) ((a & ((1 << b) - 1)) << c)
-#define RightShift(a, b, c) ((a >> c) & ((1 << b) - 1))
+// Field extraction and insertion. Enums (Shift, AddrMode, ...) are handled
+// through std::to_underlying instead of relying on implicit conversion.
+namespace dobby {
+namespace detail {
+template <typename T> constexpr auto bit_value(T value) {
+  if constexpr (std::is_enum_v<T>)
+    return std::to_underlying(value);
+  else
+    return value;
+}
+} // namespace detail
+
+template <typename T> [[nodiscard]] constexpr auto LeftShift(T value, unsigned width, unsigned offset) {
+  const auto raw = detail::bit_value(value);
+  using U = decltype(raw);
+  return static_cast<U>((raw & ((U{1} << width) - 1)) << offset);
+}
+
+template <typename T> [[nodiscard]] constexpr auto RightShift(T value, unsigned width, unsigned offset) {
+  const auto raw = detail::bit_value(value);
+  using U = decltype(raw);
+  return static_cast<U>((raw >> offset) & ((U{1} << width) - 1));
+}
+} // namespace dobby
 
 // align
 #ifndef ALIGN

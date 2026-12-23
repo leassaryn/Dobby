@@ -110,11 +110,11 @@ private:
 class ThumbAssembler : public Assembler {
 public:
   ThumbAssembler(void *address) : Assembler(address) {
-    this->SetExecuteState(ThumbExecuteState);
+    this->SetExecuteState(ExecuteState::Thumb);
   }
 
   ThumbAssembler(void *address, CodeBuffer *buffer) : Assembler(address, buffer) {
-    this->SetExecuteState(ThumbExecuteState);
+    this->SetExecuteState(ExecuteState::Thumb);
   }
 
   void EmitInt16(int16_t val) {
@@ -228,12 +228,13 @@ private:
       UNIMPLEMENTED();
     }
 
-    EmitInt16(0xf000 | LeftShift(signbit, 1, 10) | LeftShift(imm10, 10, 0));
+    EmitInt16(0xf000 | dobby::LeftShift(signbit, 1, 10) | dobby::LeftShift(imm10, 10, 0));
     if (link) {
-      // Not use LeftShift(1, 1, 14), and use B14 for accelerate
-      EmitInt16(0x9000 | LeftShift(j1, 1, 13) | (LeftShift(j2, 1, 11)) | LeftShift(imm11, 11, 0) | B14);
+      // Not use dobby::LeftShift(1, 1, 14), and use B14 for accelerate
+      EmitInt16(0x9000 | dobby::LeftShift(j1, 1, 13) | (dobby::LeftShift(j2, 1, 11)) | dobby::LeftShift(imm11, 11, 0) |
+                B14);
     } else {
-      EmitInt16(0x9000 | LeftShift(j1, 1, 13) | (LeftShift(j2, 1, 11)) | LeftShift(imm11, 11, 0));
+      EmitInt16(0x9000 | dobby::LeftShift(j1, 1, 13) | (dobby::LeftShift(j2, 1, 11)) | dobby::LeftShift(imm11, 11, 0));
     }
   }
 };

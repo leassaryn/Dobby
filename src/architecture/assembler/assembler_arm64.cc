@@ -31,7 +31,7 @@ void Assembler::bind(Label *label) {
       if (!CheckEncoding(ScaledSigned(offset, 26, 4)))
         return;
       imm26 = bits(offset >> 2, 0, 25);
-      int32_t rewrite_inst = (instr & 0xfc000000) | LeftShift(imm26, 26, 0);
+      int32_t rewrite_inst = (instr & 0xfc000000) | dobby::LeftShift(imm26, 26, 0);
       buffer_->FixBindLabel(linkpos, rewrite_inst);
 
       // caculate next label

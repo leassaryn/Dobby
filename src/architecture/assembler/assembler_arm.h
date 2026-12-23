@@ -261,22 +261,20 @@ public:
 // ================================================================
 // Assembler
 
-enum ExecuteState { ARMExecuteState, ThumbExecuteState };
-
 class Assembler : public AssemblerBase {
 private:
   ExecuteState execute_state_;
 
 public:
   Assembler(void *address) : AssemblerBase(address) {
-    execute_state_ = ARMExecuteState;
+    execute_state_ = ExecuteState::Arm;
     buffer_ = new CodeBuffer(64);
   }
 
   // shared_ptr is better choice
   // but we can't use it at kernelspace
   Assembler(void *address, CodeBuffer *buffer) : AssemblerBase(address) {
-    execute_state_ = ARMExecuteState;
+    execute_state_ = ExecuteState::Arm;
     buffer_ = buffer;
   }
 
@@ -288,7 +286,7 @@ public:
   void SetExecuteState(ExecuteState state) {
     execute_state_ = state;
   }
-  ExecuteState GetExecuteState() {
+  ExecuteState GetExecuteState() const {
     return execute_state_;
   }
 

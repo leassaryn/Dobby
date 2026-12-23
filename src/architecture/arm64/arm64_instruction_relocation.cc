@@ -7,6 +7,7 @@
 
 #include "support/dobby_internal.h"
 
+#include <array>
 #include <map>
 #include <memory>
 #include <vector>
@@ -200,7 +201,7 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
             return;
           }
           // LDR S/D/Q, [X17, #0]. Preserve the SIMD width and destination.
-          const uint32_t loads[] = {0xbd400000U, 0xfd400000U, 0x3dc00000U};
+          constexpr std::array<uint32_t, 3> loads{0xbd400000U, 0xfd400000U, 0x3dc00000U};
           _ Emit(loads[opc] | (TMP_REG_0.code() << 5) | rt);
         } else if (opc == 0b00)
           _ ldr(W(rt), MEM(TMP_REG_0, 0));
