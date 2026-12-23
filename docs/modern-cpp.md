@@ -89,7 +89,7 @@ Destructors stay `noexcept` and never log through a path that can allocate.
 | --- | --- | --- |
 | M1 | Vocabulary types in the code-buffer layer: `std::span`, `std::bit_cast`, `std::byte`, defined unaligned access; RAII for relocation label lists | done in this change |
 | M2 | RAII for routing buffers and executable code chunks; hook entry/route ownership in the lifecycle | done in this change |
-| M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | planned |
+| M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | done in this change |
 | M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | planned |
 | M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | planned |
 | M6 | Opportunistic C++26 behind feature-test macros once a second NDK version is validated | later |
@@ -135,3 +135,18 @@ clang-format.
 - Executable arena pages are still tracked by `MemoryArena`/`NearMemoryArena`
   static page lists and released through `ReleaseAll`; that global ownership
   stays explicit because it must survive until `DobbyReleaseCodeMemory`.
+
+## M3 details
+
+- `ElfImage` carries its program headers as `std::span<const ElfW(Phdr)>`
+  instead of a pointer plus count; module import builds the span from the owned
+  header vector.
+- `ElfFindImportSlots` takes `std::string_view` for the symbol and version
+  names, and `ElfReadBuildId` returns `std::optional<std::vector<uint8_t>>`
+  instead of a bool plus an output vector.
+- `FindFileSymbol` takes `std::span<const uint8_t>` and `std::string_view`
+  and returns `std::optional<uintptr_t>`.
+- `PackedReader` and `VisitPacked` work on spans, so the APS2 parser no longer
+  carries a separate pointer and length.
+- Internal module-import helpers use the same vocabulary types; the public
+  `Dobby*` C functions are unchanged.
