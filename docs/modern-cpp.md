@@ -91,7 +91,7 @@ Destructors stay `noexcept` and never log through a path that can allocate.
 | M2 | RAII for routing buffers and executable code chunks; hook entry/route ownership in the lifecycle | done in this change |
 | M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | done in this change |
 | M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | done in this change |
-| M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | planned |
+| M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | done in this change, except the sanitizer CI job |
 | M6 | Opportunistic C++26 behind feature-test macros once a second NDK version is validated | later |
 
 Each phase is a separate verified commit: both ABIs build (static and shared),
@@ -165,3 +165,34 @@ clang-format.
   `InstructionFields`, ...) stay plain enums on purpose: they are combined
   with `|` as integer encodings, and an `enum class` there would add casts
   without adding safety.
+
+## M5 details
+
+- `DOBBY_STRICT_WARNINGS` (default ON) adds a curated warning set to the
+  per-module OBJECT libraries: `-Wall -Wextra -Wpedantic`, `-Wundef`,
+  `-Wformat=2`, `-Wimplicit-fallthrough` and `-Wnull-dereference`. The
+  library now builds warning-free with this set for both ABIs.
+- Language-extension noise from the logging macros is disabled explicitly
+  (`-Wno-gnu-zero-variadic-macro-arguments`, `-Wno-language-extension-token`,
+  `-Wno-gnu-statement-expression-from-macro-expansion`), and
+  `-Wno-delete-non-abstract-non-virtual-dtor` covers the non-virtual
+  destructors in `external/xnucxx`, documented above.
+- `CMAKE_EXPORT_COMPILE_COMMANDS` is ON, and `.clang-tidy` selects a curated
+  check set (nullptr, override, use-after-move, sizeof/memset/string
+  constructors, container-size-empty, redundant smart-pointer get, ...). Run
+  it with `clang-tidy -p build/<abi-dir> <file>`; the tree is clean under it.
+- `CodeBufferBase` gained a virtual destructor. It is deleted through
+  `std::unique_ptr<CodeBufferBase>` in the routing layer while the concrete
+  objects are `CodeBuffer` subclasses, so the missing destructor was real UB.
+- `NULL` is replaced by `nullptr` throughout `src/` (`include/dobby.h`
+  keeps `NULL` because it must stay valid C).
+- The remaining warning fixes are mechanical: `#if defined(...)` instead of
+  `#if NAME` for feature macros, unnamed unused parameters, removed dead
+  locals in the ARM relocation code, explicit sign casts, and aggregate
+  initialization via `{}` plus an explicit `struct_size`/`api_version`.
+- Visibility is already hidden by default (`-fvisibility=hidden`,
+  `-fvisibility-inlines-hidden`) with the exported-symbol gate in
+  `scripts/check-public-symbols.py`; exceptions and RTTI stay off
+  (`-fno-rtti`, no exception use in the library).
+- Still open: a sanitizer CI job (ASan/UBSan needs a device or emulator setup
+  that this environment does not provide).
