@@ -8,7 +8,10 @@
 #include <link.h>
 #include <elf.h>
 #include <memory>
+#include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 #include <unordered_map>
 #include <limits>
@@ -27,7 +30,7 @@ struct Module {
       dlclose(pin);
   }
   ElfImage View() const {
-    return ElfImage{base, headers.data(), headers.size()};
+    return ElfImage{base, std::span<const ElfW(Phdr)>(headers)};
   }
   bool Contains(uintptr_t address, size_t length) const {
     return View().Contains(address, length);
@@ -113,7 +116,12 @@ auto &Imports() {
 
 uint64_t next_module = 1, next_import = 1;
 
-bool Slots(const Module &module, const char *name, const char *version, uint32_t flags, std::vector<Slot> &slots) {
+std::string_view Version(const DobbyImportOptions *options) {
+  return options && options->symbol_version ? std::string_view(options->symbol_version) : std::string_view{};
+}
+
+bool Slots(const Module &module, std::string_view name, std::string_view version, uint32_t flags,
+           std::vector<Slot> &slots) {
   std::vector<ElfImportSlot> found;
   if (!ElfFindImportSlots(module.View(), name, version, flags, found))
     return false;
@@ -218,8 +226,8 @@ PUBLIC int DobbyReleaseModule(DobbyModuleHandle handle) {
   return DobbySuccess();
 }
 namespace {
-bool BuildId(const Module &module, std::vector<uint8_t> &id) {
-  return ElfReadBuildId(module.View(), id);
+std::optional<std::vector<uint8_t>> BuildId(const Module &module) {
+  return ElfReadBuildId(module.View());
 }
 } // namespace
 PUBLIC int DobbyGetModuleBuildId(DobbyModuleHandle handle, uint8_t *bytes, size_t capacity, size_t *size) {
@@ -230,15 +238,15 @@ PUBLIC int DobbyGetModuleBuildId(DobbyModuleHandle handle, uint8_t *bytes, size_
   const auto it = Modules().find(handle);
   if (it == Modules().end())
     return DobbyFailure(DOBBY_ERROR_NOT_FOUND);
-  std::vector<uint8_t> id;
-  if (!BuildId(*it->second, id))
+  const auto id = BuildId(*it->second);
+  if (!id)
     return DobbyFailure(DOBBY_ERROR_NOT_FOUND);
-  *size = id.size();
+  *size = id->size();
   if (!bytes && !capacity)
     return DobbySuccess();
-  if (capacity < id.size())
+  if (capacity < id->size())
     return DobbyFailure(DOBBY_ERROR_PATCH_LIMIT);
-  memcpy(bytes, id.data(), id.size());
+  memcpy(bytes, id->data(), id->size());
   return DobbySuccess();
 }
 PUBLIC int DobbyResolveModuleAddress(DobbyModuleHandle handle, const DobbyAddressSpec *spec, void **address) {
@@ -259,8 +267,8 @@ PUBLIC int DobbyResolveModuleAddress(DobbyModuleHandle handle, const DobbyAddres
   }
   const auto &module = *pinned;
   if (spec->build_id_size) {
-    std::vector<uint8_t> id;
-    if (!BuildId(module, id) || id.size() != spec->build_id_size || memcmp(id.data(), spec->build_id, id.size()))
+    const auto id = BuildId(module);
+    if (!id || id->size() != spec->build_id_size || memcmp(id->data(), spec->build_id, id->size()))
       return DobbyFailure(DOBBY_ERROR_CONFLICT);
   }
   uintptr_t target;
@@ -313,8 +321,7 @@ PUBLIC int DobbyHookImportEx(const char *name, const char *symbol, void *replace
     return RS_FAILED;
   HookOperationGuard guard;
   Import entry{module, replacement, {}};
-  if (!Slots(*module, symbol, options ? options->symbol_version : nullptr, options ? options->flags : DOBBY_IMPORT_PLT,
-             entry.slots))
+  if (!Slots(*module, symbol, Version(options), options ? options->flags : DOBBY_IMPORT_PLT, entry.slots))
     return DobbyFailure(DOBBY_ERROR_UNSUPPORTED_FORMAT);
   if (entry.slots.empty())
     return DobbyFailure(DOBBY_ERROR_NOT_FOUND);
@@ -421,8 +428,7 @@ PUBLIC int DobbyInspectImport(const char *name, const char *symbol, const DobbyI
     return RS_FAILED;
   HookOperationGuard guard;
   std::vector<Slot> slots;
-  if (!Slots(*module, symbol, options ? options->symbol_version : nullptr, options ? options->flags : DOBBY_IMPORT_PLT,
-             slots))
+  if (!Slots(*module, symbol, Version(options), options ? options->flags : DOBBY_IMPORT_PLT, slots))
     return DobbyFailure(DOBBY_ERROR_UNSUPPORTED_FORMAT);
   *count = slots.size();
   if (slots.empty())

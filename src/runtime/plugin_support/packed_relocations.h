@@ -1,19 +1,20 @@
 #pragma once
-#include <cstdint>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <limits>
+#include <span>
 
 namespace dobby {
 // Android APS2: bounded SLEB128 decoding, independent of pointer width.
 class PackedReader {
 public:
-  PackedReader(const uint8_t *data, size_t size) : data_(data), size_(size) {
+  explicit PackedReader(std::span<const uint8_t> data) : data_(data) {
   }
   bool Read(int64_t &result) {
     uint64_t value = 0;
     for (unsigned n = 0; n < 10; ++n) {
-      if (cursor_ == size_)
+      if (cursor_ == data_.size())
         return false;
       const uint8_t byte = data_[cursor_++];
       if (n == 9 && byte != 0 && byte != 0x7f)
@@ -29,12 +30,12 @@ public:
     return false;
   }
   bool Done() const {
-    return cursor_ == size_;
+    return cursor_ == data_.size();
   }
 
 private:
-  const uint8_t *data_;
-  size_t size_, cursor_ = 0;
+  std::span<const uint8_t> data_;
+  size_t cursor_ = 0;
 };
 inline bool AddSigned(int64_t &value, int64_t delta) {
   if ((delta > 0 && value > INT64_MAX - delta) || (delta < 0 && value < INT64_MIN - delta))
@@ -42,10 +43,10 @@ inline bool AddSigned(int64_t &value, int64_t delta) {
   value += delta;
   return true;
 }
-template <typename Visitor> bool VisitPacked(const void *bytes, size_t size, bool rela, unsigned bits, Visitor visit) {
-  if (!bytes || size < 4 || memcmp(bytes, "APS2", 4) || (bits != 32 && bits != 64))
+template <typename Visitor> bool VisitPacked(std::span<const uint8_t> bytes, bool rela, unsigned bits, Visitor visit) {
+  if (bytes.size() < 4 || memcmp(bytes.data(), "APS2", 4) || (bits != 32 && bits != 64))
     return false;
-  PackedReader reader(static_cast<const uint8_t *>(bytes) + 4, size - 4);
+  PackedReader reader(bytes.subspan(4));
   int64_t count, offset;
   // Bound work independently of compressed input size (group compression can be extreme).
   if (!reader.Read(count) || count < 0 || count > 1048576 || !reader.Read(offset) || offset < 0)

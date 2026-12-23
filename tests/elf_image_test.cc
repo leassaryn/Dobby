@@ -113,13 +113,13 @@ ElfImage Build(const Options &options) {
     std::memcpy(reinterpret_cast<uint8_t *>(note + 1) + 4, id, sizeof(id));
   }
 
-  return ElfImage{base, headers, kHeaderCount};
+  return ElfImage{base, std::span<const ElfW(Phdr)>(headers, kHeaderCount)};
 }
 
 void TestFindsPltSlot() {
   const auto image = Build({});
   std::vector<ElfImportSlot> slots;
-  CHECK(ElfFindImportSlots(image, "target_symbol", nullptr, DOBBY_IMPORT_PLT, slots));
+  CHECK(ElfFindImportSlots(image, "target_symbol", {}, DOBBY_IMPORT_PLT, slots));
   CHECK(slots.size() == 1);
   if (slots.size() == 1) {
     CHECK(slots[0].address == At<void *>(kSlotOffset));
@@ -130,7 +130,7 @@ void TestFindsPltSlot() {
 void TestUnknownNameIsEmpty() {
   const auto image = Build({});
   std::vector<ElfImportSlot> slots;
-  CHECK(ElfFindImportSlots(image, "missing_symbol", nullptr, DOBBY_IMPORT_PLT, slots));
+  CHECK(ElfFindImportSlots(image, "missing_symbol", {}, DOBBY_IMPORT_PLT, slots));
   CHECK(slots.empty());
 }
 
@@ -139,7 +139,7 @@ void TestMissingTerminatorRejected() {
   options.terminate = false;
   const auto image = Build(options);
   std::vector<ElfImportSlot> slots;
-  CHECK(!ElfFindImportSlots(image, "target_symbol", nullptr, DOBBY_IMPORT_PLT, slots));
+  CHECK(!ElfFindImportSlots(image, "target_symbol", {}, DOBBY_IMPORT_PLT, slots));
 }
 
 void TestOutOfRangeSymbolNameRejected() {
@@ -147,7 +147,7 @@ void TestOutOfRangeSymbolNameRejected() {
   options.symbol_name = 1000;
   const auto image = Build(options);
   std::vector<ElfImportSlot> slots;
-  CHECK(!ElfFindImportSlots(image, "target_symbol", nullptr, DOBBY_IMPORT_PLT, slots));
+  CHECK(!ElfFindImportSlots(image, "target_symbol", {}, DOBBY_IMPORT_PLT, slots));
 }
 
 void TestSlotOutsideImageRejected() {
@@ -155,19 +155,16 @@ void TestSlotOutsideImageRejected() {
   options.slot_offset = 0x8000;
   const auto image = Build(options);
   std::vector<ElfImportSlot> slots;
-  CHECK(!ElfFindImportSlots(image, "target_symbol", nullptr, DOBBY_IMPORT_PLT, slots));
+  CHECK(!ElfFindImportSlots(image, "target_symbol", {}, DOBBY_IMPORT_PLT, slots));
 }
 
 void TestBuildId() {
-  std::vector<uint8_t> id;
-  CHECK(ElfReadBuildId(Build({}), id));
-  CHECK(id == std::vector<uint8_t>({0xde, 0xad, 0xbe, 0xef}));
+  const auto id = ElfReadBuildId(Build({}));
+  CHECK(id && *id == std::vector<uint8_t>({0xde, 0xad, 0xbe, 0xef}));
 
   Options options;
   options.build_id = false;
-  id.clear();
-  CHECK(!ElfReadBuildId(Build(options), id));
-  CHECK(id.empty());
+  CHECK(!ElfReadBuildId(Build(options)));
 }
 } // namespace
 

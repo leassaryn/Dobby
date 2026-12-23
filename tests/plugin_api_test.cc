@@ -1,11 +1,12 @@
 #include "dobby.h"
 #include "runtime/plugin_support/packed_relocations.h"
 #include "runtime/plugin_support/elf_symbols.h"
+#include <array>
 #include <cstdio>
 #include <cstring>
+#include <span>
 #include <string>
 #include <vector>
-#include <array>
 #include <dlfcn.h>
 #include <unistd.h>
 #include <climits>
@@ -66,26 +67,26 @@ void Packed() {
             Sleb(bytes, -7);
         }
         size_t count = 0;
-        CHECK(dobby::VisitPacked(bytes.data(), bytes.size(), rela, bits,
-                                 [&](uint64_t offset, uint64_t info, int64_t addend) {
-                                   CHECK(offset == 1024 + ((count == 2 && !(flags & 2)) ? 8 : (count + 1) * 8));
-                                   CHECK(info == 42 + ((flags & 1) ? 0 : count));
-                                   CHECK(addend == ((flags & 8) ? ((flags & 4) ? -7 : -7 * int64_t(count + 1)) : 0));
-                                   ++count;
-                                   return true;
-                                 }));
+        CHECK(dobby::VisitPacked(bytes, rela, bits, [&](uint64_t offset, uint64_t info, int64_t addend) {
+          CHECK(offset == 1024 + ((count == 2 && !(flags & 2)) ? 8 : (count + 1) * 8));
+          CHECK(info == 42 + ((flags & 1) ? 0 : count));
+          CHECK(addend == ((flags & 8) ? ((flags & 4) ? -7 : -7 * int64_t(count + 1)) : 0));
+          ++count;
+          return true;
+        }));
         CHECK(count == 3);
         for (size_t size = 0; size < bytes.size(); ++size)
-          CHECK(!dobby::VisitPacked(bytes.data(), size, rela, bits, [](auto, auto, auto) { return true; }));
+          CHECK(!dobby::VisitPacked(std::span<const uint8_t>(bytes.data(), size), rela, bits,
+                                    [](auto, auto, auto) { return true; }));
       }
     }
   }
   for (auto invalid : {Stream({1, 0, 0, 0}), Stream({1, 0, 2, 0}), Stream({1, 0, 1, 16}), Stream({1, 0, 1, 4}),
                        Stream({1, INT64_MAX, 1, 3, 1, 0}), Stream({-1, 0}), Stream({1048577, 0})})
-    CHECK(!dobby::VisitPacked(invalid.data(), invalid.size(), true, 64, [](auto, auto, auto) { return true; }));
+    CHECK(!dobby::VisitPacked(invalid, true, 64, [](auto, auto, auto) { return true; }));
   auto overflowing = Stream({1, 0, 1, 0});
   overflowing.insert(overflowing.end(), 12, 0xff);
-  CHECK(!dobby::VisitPacked(overflowing.data(), overflowing.size(), true, 64, [](auto, auto, auto) { return true; }));
+  CHECK(!dobby::VisitPacked(overflowing, true, 64, [](auto, auto, auto) { return true; }));
   // Deterministic malformed-input coverage; no execution or allocation based on decoded offsets.
   uint32_t random = 12345;
   for (unsigned n = 0; n < 10000; ++n) {
@@ -95,7 +96,8 @@ void Packed() {
       random = random * 1664525 + 1013904223;
       bytes[i] = random >> 24;
     }
-    dobby::VisitPacked(bytes.data(), 4 + n % 61, true, 64, [](auto, auto, auto) { return true; });
+    dobby::VisitPacked(std::span<const uint8_t>(bytes.data(), 4 + n % 61), true, 64,
+                       [](auto, auto, auto) { return true; });
   }
 }
 void Symbols() {
@@ -132,18 +134,18 @@ void Symbols() {
   symbol.st_info = STT_FUNC;
   memcpy(file.data() + symbols, &symbol, sizeof(symbol));
   memcpy(file.data() + strings, "\0foo", 5);
-  uintptr_t value = 0;
-  CHECK(dobby::FindFileSymbol(file.data(), file.size(), "foo", value) && value == 0x1234);
-  CHECK(!dobby::FindFileSymbol(file.data(), file.size(), "bar", value));
+  const auto value = dobby::FindFileSymbol(file, "foo");
+  CHECK(value && *value == 0x1234);
+  CHECK(!dobby::FindFileSymbol(file, "bar"));
   for (size_t size = 0; size < file.size(); ++size)
-    CHECK(!dobby::FindFileSymbol(file.data(), size, "foo", value));
+    CHECK(!dobby::FindFileSymbol(std::span<const uint8_t>(file.data(), size), "foo"));
   for (size_t offset = 0; offset < file.size(); ++offset) {
     auto corrupt = file;
     corrupt[offset] = 0xff;
-    dobby::FindFileSymbol(corrupt.data(), corrupt.size(), "foo", value);
+    dobby::FindFileSymbol(corrupt, "foo");
   }
   file.back() = 'X';
-  CHECK(!dobby::FindFileSymbol(file.data(), file.size(), "foo", value));
+  CHECK(!dobby::FindFileSymbol(file, "foo"));
 }
 void *refuse_target = nullptr;
 int Enter(void *address, size_t, DobbyPatchOperation, void *) {

@@ -11,8 +11,7 @@
 bool ElfImage::Contains(uintptr_t address, size_t length) const {
   if (length > UINTPTR_MAX - address)
     return false;
-  for (size_t i = 0; i < header_count; ++i) {
-    const auto &h = headers[i];
+  for (const auto &h : headers) {
     if (h.p_type != PT_LOAD || !(h.p_flags & PF_R) || h.p_vaddr > UINTPTR_MAX - base)
       continue;
     const uintptr_t start = base + h.p_vaddr;
@@ -75,12 +74,11 @@ bool ValidateRelr(const ElfImage &image, uintptr_t address, size_t size, size_t 
 
 } // namespace
 
-bool ElfFindImportSlots(const ElfImage &image, const char *name, const char *version, uint32_t flags,
+bool ElfFindImportSlots(const ElfImage &image, std::string_view name, std::string_view version, uint32_t flags,
                         std::vector<ElfImportSlot> &slots) {
   const ElfW(Dyn) *dynamic = nullptr;
   size_t count = 0;
-  for (size_t i = 0; i < image.header_count; ++i) {
-    const auto &h = image.headers[i];
+  for (const auto &h : image.headers) {
     if (h.p_type == PT_DYNAMIC) {
       const auto address = image.Pointer(h.p_vaddr, h.p_memsz);
       if (!address)
@@ -277,7 +275,7 @@ bool ElfFindImportSlots(const ElfImage &image, const char *name, const char *ver
     const char *symbol_name = reinterpret_cast<const char *>(strings + symbol.st_name);
     if (!memchr(symbol_name, 0, string_size - symbol.st_name))
       return false;
-    if (strcmp(name, symbol_name))
+    if (name != std::string_view(symbol_name))
       return true;
     uint16_t version_index = 0;
     if (versym) {
@@ -288,9 +286,9 @@ bool ElfFindImportSlots(const ElfImage &image, const char *name, const char *ver
         return false;
       version_index = *reinterpret_cast<const ElfW(Half) *>(vaddr) & 0x7fff;
     }
-    if (version) {
+    if (!version.empty()) {
       const auto v = versions.find(version_index);
-      if (v == versions.end() || v->second != version)
+      if (v == versions.end() || std::string_view(v->second) != version)
         return true;
     }
     if (offset > UINTPTR_MAX - image.base)
@@ -334,7 +332,8 @@ bool ElfFindImportSlots(const ElfImage &image, const char *name, const char *ver
         continue;
       const auto address = image.Pointer(table.address, table.size);
       if (!address ||
-          !dobby::VisitPacked(reinterpret_cast<const void *>(address), table.size, table.rela, sizeof(void *) * 8,
+          !dobby::VisitPacked(std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(address), table.size),
+                              table.rela, sizeof(void *) * 8,
                               [&](uint64_t offset, uint64_t info, int64_t) { return accept(offset, info, false); }))
         return false;
     }
@@ -342,9 +341,8 @@ bool ElfFindImportSlots(const ElfImage &image, const char *name, const char *ver
   return true;
 }
 
-bool ElfReadBuildId(const ElfImage &image, std::vector<uint8_t> &id) {
-  for (size_t i = 0; i < image.header_count; ++i) {
-    const auto &header = image.headers[i];
+std::optional<std::vector<uint8_t>> ElfReadBuildId(const ElfImage &image) {
+  for (const auto &header : image.headers) {
     if (header.p_type != PT_NOTE)
       continue;
     const auto start = image.Pointer(header.p_vaddr, header.p_memsz);
@@ -358,15 +356,14 @@ bool ElfReadBuildId(const ElfImage &image, std::vector<uint8_t> &id) {
       const uint64_t name_size = (uint64_t(note.n_namesz) + 3) & ~uint64_t{3};
       const uint64_t desc_size = (uint64_t(note.n_descsz) + 3) & ~uint64_t{3};
       if (name_size > header.p_memsz - cursor || desc_size > header.p_memsz - cursor - name_size)
-        return false;
+        return std::nullopt;
       if (note.n_type == NT_GNU_BUILD_ID && note.n_namesz == 4 && note.n_descsz && note.n_descsz <= 64 &&
           !memcmp(reinterpret_cast<void *>(start + cursor), "GNU", 4)) {
         const auto *bytes = reinterpret_cast<const uint8_t *>(start + cursor + name_size);
-        id.assign(bytes, bytes + note.n_descsz);
-        return true;
+        return std::vector<uint8_t>(bytes, bytes + note.n_descsz);
       }
       cursor += name_size + desc_size;
     }
   }
-  return false;
+  return std::nullopt;
 }

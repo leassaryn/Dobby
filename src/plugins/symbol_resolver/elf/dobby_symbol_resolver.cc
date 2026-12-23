@@ -74,10 +74,10 @@ void *FileSymbol(const Image &image, const char *name) {
       return nullptr;
     cursor += static_cast<size_t>(length);
   }
-  uintptr_t offset = 0;
-  if (!dobby::FindFileSymbol(bytes.data(), bytes.size(), name, offset) || offset > UINTPTR_MAX - image.base)
+  const auto offset = dobby::FindFileSymbol(bytes, name ? name : "");
+  if (!offset || *offset > UINTPTR_MAX - image.base)
     return nullptr;
-  const auto address = image.base + offset;
+  const auto address = image.base + *offset;
   return image.Contains(address) ? reinterpret_cast<void *>(address) : nullptr;
 }
 void *Resolve(const char *image_name, const char *symbol_name, bool exported) {
