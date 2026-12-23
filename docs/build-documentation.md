@@ -1,6 +1,6 @@
 # Build and verification
 
-Supported artifacts target Android: arm64-v8a, armeabi-v7a, x86 and x86_64.
+Supported artifacts target Android: arm64-v8a and armeabi-v7a.
 Use CMake 3.22+, C++23/C23 and NDK r26 or newer. Current validation uses r29.
 The NDK toolchain supplies the system/processor values required by
 `cmake/EarlyGlobals.cmake`.
@@ -22,7 +22,7 @@ Repeat with each ABI and a distinct build directory. Set
 Other options: `NearBranch`, `DynamicBinaryInstrument`,
 `FullFloatingPointRegisterPack`, `Plugin.SymbolResolver`,
 `Plugin.LinkerLoadCallback`. These default ON; BionicLinkerRestriction defaults
-OFF. NearBranch is forced ON for x86/x64. Debug builds enable debug logging.
+OFF. Debug builds enable debug logging.
 
 ## Python builder
 
@@ -179,8 +179,8 @@ CI build workflow covers all ABIs, Debug/Release and static/shared libraries and
 builds device executables. The manual `android-device-tests.yml` workflow requires
 a self-hosted runner labeled `android-device`, adb, `ANDROID_NDK_HOME`, CMake,
 Python and an attached device. It uploads measured JSON. Hosted build jobs do not
-claim runtime coverage. The legacy `tests/InstructionRelocation/` project remains
-outside this supported test path.
+claim runtime coverage. The legacy `tests/InstructionRelocation/` project has been
+removed.
 
 ## Sanitizers
 
@@ -229,8 +229,8 @@ pool capacity. Results depend on device load, compiler and power state; they are
 measurements, not performance guarantees. Capability detection is also available
 through `DobbyGetRuntimeInfo` without running a benchmark.
 
-The optional native emulator configuration also builds the x86/x64 relocation
-tests. Run CTest for the fixed corpus and use `--cases`/`--seed`/`--replay` on the
+The optional native emulator configuration also builds the ARM64 and ARM
+relocation tests. Run CTest for the fixed corpus and use `--cases`/`--seed`/`--replay` on the
 ARM64 executable for reproducible fuzzing; see its README. These dependencies
 remain absent from production library linkage.
 

@@ -5,7 +5,7 @@
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/23.html)
 [![CMake](https://img.shields.io/badge/CMake-3.22%2B-064F8C?logo=cmake&logoColor=white)](https://cmake.org/)
 
-An Android-focused fork of [Dobby](https://github.com/jmpews/Dobby), a runtime hooking framework for **ARM64, ARMv7, x86, and x86-64**.
+An Android-focused fork of [Dobby](https://github.com/jmpews/Dobby), a runtime hooking framework for **ARM64 and ARMv7**.
 
 **Library Version:** `1.1.0` · **Struct API Version:** `1`
 

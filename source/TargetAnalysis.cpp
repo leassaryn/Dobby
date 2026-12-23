@@ -1,9 +1,7 @@
 #include "dobby_internal.h"
 #include "InstructionRelocation/InstructionPlan.h"
+#include "InstructionRelocation/RelocationPolicy.h"
 #include "UserMode/PlatformUtil/ProcessRuntimeUtility.h"
-#if defined(TARGET_ARCH_IA32) || defined(TARGET_ARCH_X64)
-#include "InstructionRelocation/x86/InstructionPlanX86.h"
-#endif
 #include <algorithm>
 
 PUBLIC int DobbyAnalyzeTarget(void *target, void *replacement, const DobbyHookOptions *options,
@@ -70,71 +68,68 @@ PUBLIC int DobbyAnalyzeTarget(void *target, void *replacement, const DobbyHookOp
   required = thumb ? 8 + (pc % 4 ? 2 : 0) : 8;
   out->route = DOBBY_ROUTE_LONG;
 #else
-  required = 5;
-#if defined(TARGET_ARCH_X64)
-  out->route = DOBBY_ROUTE_RELAY_CANDIDATE;
-#endif
+#error "Dobby supports only ARM and ARM64"
 #endif
 #if !defined(TARGET_ARCH_ARM64)
   if (options && options->near_policy == DOBBY_NEAR_REQUIRED)
     return fail(DOBBY_ERROR_UNSUPPORTED_FORMAT);
 #endif
-  size_t consumed = prefix;
-  while (consumed < prefix + required) {
-    if (out->instruction_count == 64 || consumed >= available)
-      return fail(DOBBY_ERROR_PATCH_LIMIT);
-    dobby::Instruction i;
-    const auto address = pc + consumed;
+  // The planner is the single source of truth for the patch span: it decides
+  // where instructions end, when a span would cross a function boundary, and
+  // when an IT block must be relocated whole.
+  dobby::RelocationPolicy policy;
+  policy.required_bytes = required;
+  policy.unconditional_branch_is_boundary = true;
+  const void *span_start = reinterpret_cast<void *>(pc + prefix);
+  const size_t span_available = available - prefix;
+  dobby::RelocationPlan plan;
 #if defined(TARGET_ARCH_ARM64)
-    if (available - consumed < 4)
-      return fail(DOBBY_ERROR_PATCH_LIMIT);
+  plan = dobby::PlanArm64(span_start, span_available, policy);
+#elif defined(TARGET_ARCH_ARM)
+  plan =
+      thumb ? dobby::PlanThumb(span_start, span_available, policy) : dobby::PlanArm(span_start, span_available, policy);
+#else
+#error "Dobby supports only ARM and ARM64"
+#endif
+  if (plan.status == dobby::PlanStatus::CrossesBoundary)
+    return fail(DOBBY_ERROR_FUNCTION_TOO_SHORT);
+  if (plan.status == dobby::PlanStatus::UnsupportedInstruction)
+    return fail(DOBBY_ERROR_UNSUPPORTED_INSTRUCTION);
+  if (plan.status != dobby::PlanStatus::Ok || plan.instruction_count > 64)
+    return fail(DOBBY_ERROR_PATCH_LIMIT);
+
+  // Re-walk the planned span to expose the per-instruction records.
+  size_t consumed = 0;
+  while (consumed < plan.span_bytes) {
+    const auto address = pc + prefix + consumed;
+    dobby::Instruction i;
+#if defined(TARGET_ARCH_ARM64)
     uint32_t word;
     memcpy(&word, reinterpret_cast<void *>(address), 4);
     i = dobby::DecodeArm64(word, address);
 #elif defined(TARGET_ARCH_ARM)
-    if (available - consumed < 2)
-      return fail(DOBBY_ERROR_PATCH_LIMIT);
     uint32_t word = 0;
     memcpy(&word, reinterpret_cast<void *>(address), 2);
     const size_t size = thumb ? (dobby::ThumbWide(word) ? 4 : 2) : 4;
-    if (available - consumed < size)
-      return fail(DOBBY_ERROR_PATCH_LIMIT);
     memcpy(&word, reinterpret_cast<void *>(address), size);
     if (thumb) {
       i = dobby::DecodeThumb(word, address);
       if ((word & 0xff00) == 0xbf00 && (word & 15)) {
-        const auto block = dobby::ThumbItSize(reinterpret_cast<void *>(address), available - consumed);
-        if (block) {
-          i.kind = dobby::InstructionKind::ItBlock;
-          i.size = block;
-        }
+        const auto block = dobby::ThumbItSize(reinterpret_cast<void *>(address), plan.span_bytes - consumed);
+        i.kind = dobby::InstructionKind::ItBlock;
+        i.size = block;
       }
     } else
       i = dobby::DecodeArm(word, address);
 #else
-    x86_insn_decode_t decoded{};
-    x86_options_t config{};
-#if defined(TARGET_ARCH_X64)
-    config.mode = 64;
-#else
-    config.mode = 32;
-#endif
-    x86_insn_decode_bounded(&decoded, reinterpret_cast<uint8_t *>(address), std::min(size_t{15}, available - consumed),
-                            &config);
-    i = dobby::ClassifyX86(decoded, reinterpret_cast<void *>(address), address);
-    if (i.kind == dobby::InstructionKind::Unsupported)
-      return fail(DOBBY_ERROR_UNSUPPORTED_INSTRUCTION);
+#error "Dobby supports only ARM and ARM64"
 #endif
     auto &record = out->instructions[out->instruction_count++];
     record = {i.pc,   i.target,       i.reads,        i.writes, static_cast<uint32_t>(i.kind),
               i.size, i.literal_size, i.effects_known};
-    if (i.kind == dobby::InstructionKind::Unsupported)
-      return fail(DOBBY_ERROR_UNSUPPORTED_INSTRUCTION);
     consumed += i.size;
-    if ((i.kind == dobby::InstructionKind::Terminal || i.kind == dobby::InstructionKind::Branch) &&
-        consumed < prefix + required)
-      return fail(DOBBY_ERROR_FUNCTION_TOO_SHORT);
   }
+  consumed += prefix;
   out->patch_span = consumed;
   out->preserved_prefix = prefix;
   if (options && options->max_patch_bytes && consumed > options->max_patch_bytes)

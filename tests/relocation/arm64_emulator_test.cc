@@ -1,5 +1,6 @@
 #include "dobby_internal.h"
 #include "InstructionRelocation/InstructionRelocation.h"
+#include "arm64_corpus.h"
 
 #include <capstone/capstone.h>
 #include <unicorn/unicorn.h>
@@ -319,32 +320,8 @@ int main(int argc, char **argv) {
     std::mt19937 random(random_seed);
     for (unsigned n = 0; n < generated_count; ++n) {
       Fixture fixture{"generated", "add", {0x91000400}, 0};
-      for (unsigned j = 0; j < 12; ++j) {
-        const uint32_t rd = 2 + random() % 14, rn = 2 + random() % 14;
-        switch (random() % 7) {
-        case 0:
-          fixture.words.push_back(0x91000000U | ((random() % 4096) << 10) | (rn << 5) | rd);
-          break;
-        case 1:
-          fixture.words.push_back(0xf1000000U | ((random() % 4096) << 10) | (rn << 5) | rd);
-          break;
-        case 2:
-          fixture.words.push_back(0xca000000U | ((2 + random() % 14) << 16) | (rn << 5) | rd);
-          break;
-        case 3:
-          fixture.words.push_back(0xf9400020U | ((random() % 32) << 10) | rd);
-          break;
-        case 4:
-          fixture.words.push_back(0xf9000020U | ((random() % 32) << 10) | rd);
-          break;
-        case 5:
-          fixture.words.push_back(0x34000040U);
-          break; // bounded forward CBZ
-        case 6:
-          fixture.words.push_back(0x54000040U | (random() % 14));
-          break;
-        }
-      }
+      for (unsigned j = 0; j < 12; ++j)
+        fixture.words.push_back(dobby_test::RandomCorpusWord(random));
       fixture.displaced = fixture.words.size() * 4;
       fixture.words.push_back(kNop);
       fixture.words.push_back(kRet);

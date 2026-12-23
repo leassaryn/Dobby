@@ -24,9 +24,8 @@ dependency. This oracle covers ARM64 encoders, not every assembler backend.
 ## Shared instruction records
 
 `source/InstructionRelocation/InstructionPlan.h` defines instruction kind, length,
-source/target addresses, literal width and GPR effects. The x86 adapter shares
-classification with the existing bounded decoder. ARM64 and Thumb/ARM classifiers
-are shared by the relocation engine and target analysis. Records explicitly mark
+source/target addresses, literal width and GPR effects. ARM64 and Thumb/ARM
+classifiers are shared by the relocation engine and target analysis. Records explicitly mark
 unknown register effects; a zero mask must not be interpreted as proof of no
 register use. Flags/SIMD effects are not represented by the GPR masks. ARM64's
 existing X16/X17 scratch-register contract remains in force.
@@ -34,6 +33,26 @@ existing X16/X17 scratch-register contract remains in force.
 The representation is deliberately partial. It identifies the PC-relative and
 control-flow families implemented by each backend; it is not an exhaustive ISA
 validator. Unsupported forms detected by the backend fail before publication.
+
+## Relocation policy and planning
+
+`source/InstructionRelocation/RelocationPolicy.h` is the planner-level contract
+applied on top of those records. A `RelocationPolicy` states how many bytes the
+patch must cover, an optional span limit, the scratch registers the generator may
+clobber, and whether BTI landing pads, PAC balance and provable register effects
+are required. `PlanArm64` and `PlanThumb` walk candidate instructions and report a
+`RelocationPlan`:
+
+- spans always end on an instruction boundary and round `required_bytes` up;
+- Thumb IT blocks are relocated whole, so a plan may extend past `required_bytes`;
+- a terminal instruction before the required span is a function boundary and fails;
+- an instruction that reads a policy scratch register fails liveness;
+- an authentication without a preceding sign fails when PAC balance is required;
+- BTI-protected targets request a landing pad when the source has none;
+- strict mode rejects any encoding whose register effects are unproven.
+
+The planner is a pure decision layer: it allocates nothing and patches nothing.
+Backends consume the plan; the memory layer remains responsible for page alignment.
 
 ## Layout, fixups and literals
 

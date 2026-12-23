@@ -105,15 +105,8 @@ elseif(PROCESSOR.AARCH64)
   set(ARCH1 ARM64)
   set(arch1 arm64)
   set(core_arch arm64)
-elseif(PROCESSOR.X86)
-  set(ARCH1 X86)
-  set(arch1 x86)
-  set(core_arch ia32)
-elseif(PROCESSOR.X86_64)
-  set(ARCH1 X64)
-  set(arch1 x64)
-  set(core_arch x64)
 else()
+  message(FATAL_ERROR "[!] Dobby supports only ARM (armeabi-v7a) and ARM64 (arm64-v8a)")
 endif()
 
 # system prefix (Android/Linux only)
@@ -198,15 +191,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   source/Interceptor.cpp
   )
 
-if (PROCESSOR.X86_64 OR PROCESSOR.X86)
-  list(APPEND dobby.SOURCE_FILE_LIST source/InstructionRelocation/x86/x86_insn_decode/x86_insn_decode.c)
-  set(NearBranch ON)
-  if (PROCESSOR.X86_64)
-    add_definitions(-DDETOURS_X64)
-  endif()
-endif()
-
-if(FunctionWrapper OR DynamicBinaryInstrument)
+if(DynamicBinaryInstrument)
   set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
     # closure trampoline bridge
     source/TrampolineBridge/ClosureTrampolineBridge/common-bridge-handler.cc
@@ -219,10 +204,6 @@ if(FunctionWrapper OR DynamicBinaryInstrument)
     # source/UserMode/Thread/PlatformThread.cc
     # source/UserMode/Thread/platform-thread-${platform1}.cc
     )
-endif()
-
-if(FunctionWrapper)
-  message(FATAL_ERROR "[!] FunctionWrapper plugin is not supported")
 endif()
 
 if(DynamicBinaryInstrument)
@@ -326,7 +307,7 @@ target_include_directories(dobby PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 set_target_properties(dobby PROPERTIES POSITION_INDEPENDENT_CODE ON)
-if(SYSTEM.Android AND (PROCESSOR.AARCH64 OR PROCESSOR.X86_64))
+if(SYSTEM.Android AND PROCESSOR.AARCH64)
   # PUBLIC also propagates to consumers of the static archive. Their final ELF,
   # not the archive itself, must satisfy Android's 16 KB loader requirements.
   target_link_options(dobby PUBLIC "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
@@ -364,8 +345,10 @@ if(DOBBY_BUILD_TESTS)
   target_link_options(dobby_test_importer PRIVATE -Wl,-z,relro,-z,now -Wl,--pack-dyn-relocs=none)
   add_library(dobby_test_packed SHARED tests/import_fixture.c)
   target_link_options(dobby_test_packed PRIVATE -Wl,-z,relro,-z,now -Wl,--pack-dyn-relocs=android)
-  if(SYSTEM.Android AND (PROCESSOR.AARCH64 OR PROCESSOR.X86_64))
-    foreach(fixture dobby_test_importer dobby_test_packed)
+  add_library(dobby_test_relr SHARED tests/import_fixture.c)
+  target_link_options(dobby_test_relr PRIVATE -Wl,-z,relro,-z,now -Wl,--pack-dyn-relocs=relr)
+  if(SYSTEM.Android AND PROCESSOR.AARCH64)
+    foreach(fixture dobby_test_importer dobby_test_packed dobby_test_relr)
       target_link_options(${fixture} PRIVATE -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384)
     endforeach()
   endif()
@@ -386,7 +369,7 @@ if(DOBBY_BUILD_TESTS)
     target_compile_definitions(dobby_modern_api_test PRIVATE DOBBY_TEST_PATCH_FAILURES)
     target_link_options(dobby_modern_api_test PRIVATE -Wl,--wrap=mprotect)
   endif()
-  add_dependencies(dobby_modern_api_test dobby_test_importer)
+  add_dependencies(dobby_modern_api_test dobby_test_importer dobby_test_relr)
   add_test(NAME dobby_modern_api COMMAND dobby_modern_api_test)
   set_tests_properties(dobby_modern_api PROPERTIES TIMEOUT 60)
   add_executable(dobby_api_compatibility_test tests/api_compatibility_test.cc)
@@ -402,7 +385,10 @@ if(DOBBY_BUILD_TESTS)
   add_executable(dobby_public_api_c_test tests/public_api_c_test.c)
   target_link_libraries(dobby_public_api_c_test PRIVATE dobby)
   add_test(NAME dobby_public_api_c COMMAND dobby_public_api_c_test)
-  set_tests_properties(dobby_api_compatibility dobby_public_api_c PROPERTIES TIMEOUT 60)
+  add_executable(dobby_relocation_policy_test tests/relocation/policy_test.cc)
+  target_link_libraries(dobby_relocation_policy_test PRIVATE dobby)
+  add_test(NAME dobby_relocation_policy COMMAND dobby_relocation_policy_test)
+  set_tests_properties(dobby_api_compatibility dobby_public_api_c dobby_relocation_policy PROPERTIES TIMEOUT 60)
   if(Plugin.LinkerLoadCallback)
     add_executable(dobby_linker_callback_test tests/linker_callback_test.cc)
     target_link_libraries(dobby_linker_callback_test PRIVATE dobby dl)
@@ -440,6 +426,12 @@ if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
   target_compile_options(dobby_relocation_emulator_test PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME dobby_relocation_emulator COMMAND dobby_relocation_emulator_test)
   set_tests_properties(dobby_relocation_emulator PROPERTIES TIMEOUT 120)
+
+  add_executable(dobby_relocation_policy_oracle_test tests/relocation/policy_oracle_test.cc)
+  target_link_libraries(dobby_relocation_policy_oracle_test PRIVATE dobby PkgConfig::CAPSTONE)
+  target_compile_options(dobby_relocation_policy_oracle_test PRIVATE -Wall -Wextra -Wpedantic)
+  add_test(NAME dobby_relocation_policy_oracle COMMAND dobby_relocation_policy_oracle_test)
+  set_tests_properties(dobby_relocation_policy_oracle PROPERTIES TIMEOUT 60)
 endif()
 
 option(DOBBY_BUILD_BENCHMARKS "Build on-device hook overhead/resource benchmark" OFF)
@@ -449,46 +441,6 @@ if(DOBBY_BUILD_BENCHMARKS)
   if(DynamicBinaryInstrument)
     target_compile_definitions(dobby_hook_benchmark PRIVATE DOBBY_BENCH_DBI)
   endif()
-endif()
-
-if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
-  foreach(isa IN ITEMS x86 x64)
-    if(isa STREQUAL "x86")
-      set(test_arch ia32)
-      set(test_arch_upper X86)
-      set(test_arch_define DOBBY_TEST_TARGET_IA32)
-    else()
-      set(test_arch x64)
-      set(test_arch_upper X64)
-      set(test_arch_define DOBBY_TEST_TARGET_X64)
-    endif()
-    add_executable(dobby_relocation_${isa}_test
-      tests/relocation/x86_emulator_test.cc
-      source/DobbyError.cpp
-      source/core/arch/CpuRegister.cc
-      source/core/modules/assembler/assembler.cc
-      source/core/modules/assembler/assembler-${test_arch}.cc
-      source/core/modules/codegen/codegen-${test_arch}.cc
-      source/MemoryAllocator/AssemblyCodeBuilder.cc
-      source/MemoryAllocator/MemoryArena.cc
-      source/MemoryAllocator/NearMemoryArena.cc
-      source/MemoryAllocator/CodeBuffer/CodeBufferBase.cc
-      source/MemoryAllocator/CodeBuffer/code-buffer-${isa}.cc
-      source/InstructionRelocation/${isa}/${test_arch_upper}InstructionRelocation.cc
-      source/InstructionRelocation/x86/x86_insn_decode/x86_insn_decode.c
-      source/UserMode/PlatformUtil/Linux/ProcessRuntimeUtility.cc
-      source/UserMode/UnifiedInterface/platform-posix.cc
-      source/UserMode/ExecMemory/code-patch-tool-posix.cc
-      source/UserMode/ExecMemory/clear-cache-tool-all.c
-      ${logging.SOURCE_FILE_LIST} ${xnucxx.SOURCE_FILE_LIST})
-    target_compile_definitions(dobby_relocation_${isa}_test PRIVATE ${test_arch_define})
-    target_link_libraries(dobby_relocation_${isa}_test PRIVATE PkgConfig::CAPSTONE PkgConfig::UNICORN dl)
-    if(DOBBY_EMULATOR_ANDROID)
-      target_link_libraries(dobby_relocation_${isa}_test PRIVATE log)
-    endif()
-    add_test(NAME dobby_relocation_${isa} COMMAND dobby_relocation_${isa}_test)
-    set_tests_properties(dobby_relocation_${isa} PROPERTIES TIMEOUT 60)
-  endforeach()
 endif()
 
 if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
@@ -505,7 +457,7 @@ if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
 endif()
 if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
   add_executable(dobby_relocation_arm_test tests/relocation/arm_emulator_test.cc
-    source/DobbyError.cpp source/core/arch/CpuRegister.cc
+    source/DobbyError.cpp source/PluginSupport/Diagnostics.cpp source/core/arch/CpuRegister.cc
     source/core/modules/assembler/assembler.cc source/core/modules/assembler/assembler-arm.cc
     source/core/modules/codegen/codegen-arm.cc source/MemoryAllocator/AssemblyCodeBuilder.cc
     source/MemoryAllocator/MemoryArena.cc source/MemoryAllocator/CodeBuffer/CodeBufferBase.cc

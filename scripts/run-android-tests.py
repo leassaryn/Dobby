@@ -8,8 +8,8 @@ import shlex
 import subprocess
 import time
 
-ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
-TESTS = ("dobby_api_compatibility_test", "dobby_public_api_c_test", "dobby_hook_safety_test", "dobby_linker_callback_test", "dobby_modern_api_test", "dobby_plugin_api_test")
+ABIS = ("arm64-v8a", "armeabi-v7a")
+TESTS = ("dobby_api_compatibility_test", "dobby_public_api_c_test", "dobby_hook_safety_test", "dobby_linker_callback_test", "dobby_modern_api_test", "dobby_plugin_api_test", "dobby_relocation_policy_test")
 
 
 def main():
@@ -60,7 +60,7 @@ def main():
             result = device(["mkdir", "-p", remote])
             if result.returncode:
                 raise RuntimeError(result.stderr)
-            for library in ("libdobby.so", "libdobby_test_importer.so", "libdobby_test_packed.so"):
+            for library in ("libdobby.so", "libdobby_test_importer.so", "libdobby_test_packed.so", "libdobby_test_relr.so"):
                 shared = directory / library
                 if shared.is_file():
                     run(adb + ["push", str(shared), remote + "/"], check=True)
@@ -77,7 +77,7 @@ def main():
                     # Invoke Android's matching linker explicitly. Termux exec
                     # wrappers can drop library paths for a foreign (32-bit) ABI.
                     env.pop("LD_PRELOAD", None)
-                    linker = "/system/bin/linker64" if abi in ("arm64-v8a", "x86_64") else "/system/bin/linker"
+                    linker = "/system/bin/linker64" if abi == "arm64-v8a" else "/system/bin/linker"
                     result = run([linker, str(binary), *flags], env=env)
                 else:
                     run(adb + ["push", str(binary), remote + "/"], check=True)

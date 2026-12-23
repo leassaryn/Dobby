@@ -85,10 +85,6 @@ PUBLIC int DobbyReleaseCodeMemory(size_t *released_bytes) {
   extern void reset_closure_bridge();
   reset_closure_bridge();
 #endif
-#ifdef TARGET_ARCH_X64
-  extern void ResetIndirectStubs();
-  ResetIndirectStubs();
-#endif
   size_t released = 0;
   bool success = MemoryArena::ReleaseAll(released);
 #ifdef DOBBY_HAS_NEAR_BRANCH

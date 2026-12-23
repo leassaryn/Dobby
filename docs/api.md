@@ -101,7 +101,7 @@ back to guarded code; unsupported far transfers fail. ARM64 LDR S/D/Q literal lo
 encodings return `DOBBY_ERROR_UNSUPPORTED_INSTRUCTION`. These paths still require
 runtime verification on the application's actual BTI/PAC-enabled device and
 prologues. `dobby_disable_near_branch_trampoline` disables the automatic relay
-policy; enable restores it. x86/x64 require the near allocator at build time.
+policy; enable restores it.
 
 `DobbyInstrument` invokes a `DBICallTy` handler with register context. On ARM64,
 X16/X17 are scratch registers; handlers must follow the header's restrictions.

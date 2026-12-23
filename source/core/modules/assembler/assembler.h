@@ -105,8 +105,6 @@ protected:
 #include "core/modules/assembler/assembler-arm.h"
 #elif TARGET_ARCH_ARM64
 #include "core/modules/assembler/assembler-arm64.h"
-#elif TARGET_ARCH_X64
-#include "core/modules/assembler/assembler-x64.h"
 #else
 #error "unsupported architecture"
 #endif

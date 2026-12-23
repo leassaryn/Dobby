@@ -87,10 +87,8 @@ PUBLIC int DobbyGetRuntimeInfo(DobbyRuntimeInfo *info) {
 #endif
 #elif defined(__arm__)
   value.architecture = "armeabi-v7a";
-#elif defined(__x86_64__)
-  value.architecture = "x86_64";
 #else
-  value.architecture = "x86";
+  value.architecture = "unsupported";
 #endif
 #ifdef DOBBY_HAS_NEAR_BRANCH
   value.build_features |= DOBBY_FEATURE_NEAR;

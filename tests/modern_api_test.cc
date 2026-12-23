@@ -278,6 +278,33 @@ void Imports(const char *executable) {
   CHECK(DobbyAcquireModule("libdobby_test_importer.so", &module) == RS_FAILED &&
         DobbyGetLastError() == DOBBY_ERROR_NOT_FOUND);
 }
+
+// A module linked with RELR relative relocations must still be patchable: RELR
+// never names an import slot, but its table is parsed and validated.
+void RelrImports(const char *executable) {
+  std::string path = executable;
+  path = path.substr(0, path.find_last_of('/') + 1) + "libdobby_test_relr.so";
+  void *library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+  CHECK(library);
+  if (!library)
+    return;
+  auto get_address = reinterpret_cast<void *(*)()>(dlsym(library, "dobby_test_import_address"));
+  CHECK(get_address);
+  DobbyModuleHandle module = 0;
+  CHECK(DobbyAcquireModule("libdobby_test_relr.so", &module) == RS_SUCCESS);
+  if (get_address && module) {
+    DobbyImportHandle handle = 0;
+    DobbyImportOptions options{sizeof(options), DOBBY_API_VERSION, nullptr, DOBBY_IMPORT_GLOB_DAT};
+    CHECK(DobbyHookImportEx("libdobby_test_relr.so", "getppid", reinterpret_cast<void *>(Replacement), &options,
+                            &handle) == RS_SUCCESS);
+    CHECK(get_address() == reinterpret_cast<void *>(Replacement));
+    CHECK(DobbyDestroyImport(handle) == RS_SUCCESS);
+    CHECK(reinterpret_cast<Fn>(get_address())() == getppid());
+  }
+  if (module)
+    CHECK(DobbyReleaseModule(module) == RS_SUCCESS);
+  dlclose(library);
+}
 } // namespace
 int main(int, char **argv) {
   DobbyRuntimeInfo info{sizeof(info), DOBBY_API_VERSION};
@@ -290,6 +317,7 @@ int main(int, char **argv) {
   FailedBatchCommit(true);
 #endif
   Imports(argv[0]);
+  RelrImports(argv[0]);
   std::printf("Modern API: %d failures\n", failures);
   return failures ? 1 : 0;
 }

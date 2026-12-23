@@ -93,7 +93,9 @@ are checked. Work is bounded to 1,048,576 relocations per stream. Malformed stre
 fail before slot writes. PLT JUMP_SLOT behavior, symbol-version matching, module
 pins, RELRO restoration and rollback ownership remain unchanged. RELR describes
 relative relocations without named imported symbols; it is not an import-hook
-source. Symbol-definition version selection through DT_VERDEF remains unsupported.
+source. Its `DT_RELR`/`DT_ANDROID_RELR` table is still parsed and validated
+(entry size, bitmap expansion, in-module addresses), so a malformed table is
+rejected instead of ignored, and modules linked with RELR remain hookable. Symbol-definition version selection through DT_VERDEF remains unsupported.
 
 ## Structured diagnostics
 

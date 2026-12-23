@@ -3,6 +3,7 @@
 #include "InterceptRouting/InterceptRouting.h"
 #include "InterceptRouting/RoutingPlugin/RoutingPlugin.h"
 #include "HookLifecycle.h"
+#include "InstructionRelocation/RelocationPolicy.h"
 
 using namespace zz;
 
@@ -36,9 +37,16 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
     DobbySetError(DOBBY_ERROR_INVALID_ARGUMENT);
     return false;
   }
-#if defined(TARGET_ARCH_ARM64) || defined(TARGET_ARCH_ARM)
+#if defined(TARGET_ARCH_ARM64)
   if (tramp_size % 4 != 0) {
     ERROR_LOG("trampoline size %d is not a multiple of the instruction size", tramp_size);
+    DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);
+    return false;
+  }
+#elif defined(TARGET_ARCH_ARM)
+  // Thumb instructions are 2-byte aligned; only A32 is fixed at 4 bytes.
+  if (tramp_size % 2 != 0) {
+    ERROR_LOG("trampoline size %d is not a multiple of the Thumb instruction size", tramp_size);
     DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);
     return false;
   }
@@ -49,23 +57,30 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
     DobbySetError(DOBBY_ERROR_INVALID_ARGUMENT);
     return false;
   }
-  // A terminal instruction can mark the end of a tiny IL2CPP method or loader
-  // thunk. Never consume the following function to make room for a long patch.
-  // This is conservative: it is not a complete function-boundary decoder.
-  for (int offset = 0; offset < tramp_size - 4; offset += 4) {
-    uint32_t instruction;
-    memcpy(&instruction, static_cast<uint8_t *>(entry_->patch_address) + offset, sizeof(instruction));
-    if ((instruction & 0xfffffc1fU) == 0xd65f0000U ||               // RET
-        (instruction & 0xfffffc1fU) == 0xd61f0000U ||               // BR
-        (instruction & 0xfc000000U) == 0x14000000U ||               // B
-        instruction == 0xd65f0bffU || instruction == 0xd65f0fffU) { // RETAA / RETAB
-      ERROR_LOG("hook at %p would overwrite code after a terminal instruction", entry_->patch_address);
-      DobbySetError(DOBBY_ERROR_FUNCTION_TOO_SHORT);
-      return false;
-    }
+  // A terminal instruction (or an unconditional B) can mark the end of a tiny
+  // IL2CPP method or loader thunk. Never consume the following function to make
+  // room for a long patch. The planner keeps this conservative and shared with
+  // DobbyAnalyzeTarget; it is not a complete function-boundary decoder.
+  //
+  // ARM32 deliberately has no equivalent check here: its normal trampoline
+  // patch is 8 bytes, so a 4-byte Thumb thunk would always be rejected until a
+  // near-branch relay (a 4-byte patch) exists for ARM.
+  dobby::RelocationPolicy policy;
+  policy.required_bytes = tramp_size;
+  policy.unconditional_branch_is_boundary = true;
+  const dobby::RelocationPlan plan = dobby::PlanArm64(entry_->patch_address, tramp_size, policy);
+  if (plan.status == dobby::PlanStatus::CrossesBoundary) {
+    ERROR_LOG("hook at %p would overwrite code after a terminal instruction", entry_->patch_address);
+    DobbySetError(DOBBY_ERROR_FUNCTION_TOO_SHORT);
+    return false;
+  }
+  if (plan.status != dobby::PlanStatus::Ok) {
+    ERROR_LOG("hook at %p has an unplannable prologue: %s", entry_->patch_address, dobby::PlanStatusName(plan.status));
+    DobbySetError(plan.status == dobby::PlanStatus::UnsupportedInstruction ? DOBBY_ERROR_UNSUPPORTED_INSTRUCTION
+                                                                           : DOBBY_ERROR_RELOCATION_FAILED);
+    return false;
   }
 #endif
-
   // generate original code
   AssemblyCodeChunk *origin = NULL;
   origin = AssemblyCodeBuilder::FinalizeFromAddress((addr_t)entry_->patch_address, tramp_size);
@@ -135,6 +150,15 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
       SetTrampolineBuffer(trampoline_buffer);
       return Finish();
     }
+  }
+#endif
+#if defined(TARGET_ARCH_ARM)
+  // Prefer a four-byte patch on ARM when it is provably safe; a relay near the
+  // target covers replacements outside the direct branch range.
+  extern CodeBufferBase *GenerateFourByteTrampolineBuffer(InterceptRouting *, addr_t, addr_t);
+  if (CodeBufferBase *short_buffer = GenerateFourByteTrampolineBuffer(this, (addr_t)src, (addr_t)dst)) {
+    SetTrampolineBuffer(short_buffer);
+    return Finish();
   }
 #endif
   if (entry_->near_policy == DOBBY_NEAR_REQUIRED) {

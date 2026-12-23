@@ -119,6 +119,46 @@ auto &Imports() {
   static std::unordered_map<uint64_t, Import> values;
   return values;
 }
+
+// RELR (DT_RELR) encodes only relative relocations, so it can never name an
+// import slot. It is still walked and validated: a table that points outside
+// the module is malformed and must be rejected rather than silently ignored.
+bool ValidateRelr(const Module &module, uintptr_t address, size_t size, size_t entry_size) {
+  if (!size)
+    return true;
+  if (entry_size != sizeof(ElfW(Addr)) || size % entry_size)
+    return false;
+  const uintptr_t table = module.Pointer(address, size);
+  if (!table)
+    return false;
+  const auto *entries = reinterpret_cast<const ElfW(Addr) *>(table);
+  const size_t count = size / entry_size;
+  uintptr_t where = 0;
+  bool started = false;
+  for (size_t i = 0; i < count; ++i) {
+    const ElfW(Addr) entry = entries[i];
+    if ((entry & 1) == 0) {
+      where = entry;
+      started = true;
+      if (where > UINTPTR_MAX - module.base || !module.Contains(module.base + where, sizeof(void *)))
+        return false;
+      where += sizeof(void *);
+    } else {
+      // A bitmap entry can only follow an address entry.
+      if (!started)
+        return false;
+      for (unsigned bit = 1; bit < 8 * sizeof(ElfW(Addr)); ++bit) {
+        if (!(entry & (ElfW(Addr){1} << bit)))
+          continue;
+        const uintptr_t offset = where - sizeof(void *) + bit * sizeof(void *);
+        if (offset > UINTPTR_MAX - module.base || !module.Contains(module.base + offset, sizeof(void *)))
+          return false;
+      }
+      where += (8 * sizeof(ElfW(Addr)) - 1) * sizeof(void *);
+    }
+  }
+  return true;
+}
 uint64_t next_module = 1, next_import = 1;
 
 bool Slots(const Module &module, const char *name, const char *version, uint32_t flags, std::vector<Slot> &slots) {
@@ -141,8 +181,9 @@ bool Slots(const Module &module, const char *name, const char *version, uint32_t
   ElfW(Sxword) kind = 0;
   uintptr_t rel = 0, rela = 0, versym = 0, verneed = 0;
   size_t rel_size = 0, rela_size = 0, verneed_count = 0;
-  uintptr_t packed_rel = 0, packed_rela = 0;
-  size_t packed_rel_size = 0, packed_rela_size = 0;
+  uintptr_t packed_rel = 0, packed_rela = 0, relr = 0;
+  size_t packed_rel_size = 0, packed_rela_size = 0, relr_size = 0;
+  size_t relr_entry = sizeof(ElfW(Addr));
   size_t relent = sizeof(ElfW(Rel)), relaent = sizeof(ElfW(Rela));
   bool terminated = false;
   for (size_t i = 0; i < count; ++i) {
@@ -163,6 +204,18 @@ bool Slots(const Module &module, const char *name, const char *version, uint32_t
       break;
     case 0x60000012: // DT_ANDROID_RELASZ
       packed_rela_size = d.d_un.d_val;
+      break;
+    case 36:         // DT_RELR
+    case 0x6fffe000: // DT_ANDROID_RELR (used by older Android linkers)
+      relr = d.d_un.d_ptr;
+      break;
+    case 35:         // DT_RELRSZ
+    case 0x6fffe001: // DT_ANDROID_RELRSZ
+      relr_size = d.d_un.d_val;
+      break;
+    case 37:         // DT_RELRENT
+    case 0x6fffe003: // DT_ANDROID_RELRENT
+      relr_entry = d.d_un.d_val;
       break;
     case DT_REL:
       rel = d.d_un.d_ptr;
@@ -292,10 +345,8 @@ bool Slots(const Module &module, const char *name, const char *version, uint32_t
     constexpr auto jump_slot = R_AARCH64_JUMP_SLOT, glob_dat = R_AARCH64_GLOB_DAT;
 #elif defined(__arm__)
     constexpr auto jump_slot = R_ARM_JUMP_SLOT, glob_dat = R_ARM_GLOB_DAT;
-#elif defined(__x86_64__)
-    constexpr auto jump_slot = R_X86_64_JUMP_SLOT, glob_dat = R_X86_64_GLOB_DAT;
 #else
-    constexpr auto jump_slot = R_386_JMP_SLOT, glob_dat = R_386_GLOB_DAT;
+#error "Dobby supports only ARM and ARM64"
 #endif
     if (type != (plt ? jump_slot : glob_dat))
       return true;
@@ -358,6 +409,8 @@ bool Slots(const Module &module, const char *name, const char *version, uint32_t
         return false;
     }
   }
+  if (!ValidateRelr(module, relr, relr_size, relr_entry))
+    return false;
   if (flags & DOBBY_IMPORT_GLOB_DAT) {
     for (const auto &table :
          {Table{packed_rel, packed_rel_size, false, false}, Table{packed_rela, packed_rela_size, true, false}}) {

@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+ABIS = ("arm64-v8a", "armeabi-v7a")
 ALIASES = {"arm64": "arm64-v8a", "aarch64": "arm64-v8a", "armv7": "armeabi-v7a", "arm": "armeabi-v7a"}
 
 
@@ -94,7 +94,7 @@ def main(argv=None):
         if args.dry_run:
             print(f"Package: {destination / library}")
             continue
-        if abi in ("arm64-v8a", "x86_64"):
+        if abi == "arm64-v8a":
             binaries = list(build.glob("*.so"))
             if args.tests:
                 binaries += list(build.glob("dobby_*_test"))
