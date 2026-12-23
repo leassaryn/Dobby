@@ -33,7 +33,11 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Uninitialized-variable fixes | `ca32850` |
 | Dead code, unused members and 64-bit MOV analysis fix | `dee8c9a` |
 | Modern C++ policy and M1 (code buffer vocabulary, label RAII) | see `docs/modern-cpp.md` |
-| M2 (routing buffers, relay chunks, hook entry/route lifecycle RAII) | see `docs/modern-cpp.md` |
+| M2 (routing buffers, relay chunks, hook entry/route lifecycle RAII) | `d9b4741` |
+| M3 (spans, string views and optional in the runtime layer) | `590ebbb` |
+| M4 (constexpr shift helpers, enum class conversions) | `adc71a8` |
+| M5 (curated warning set, clang-tidy, nullptr sweep, virtual `CodeBufferBase` destructor) | `84dcf8f` |
+| Cache maintenance consolidated in `memory/exec_memory` | `79cf543` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
