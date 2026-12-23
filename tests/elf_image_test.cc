@@ -28,6 +28,10 @@ constexpr size_t kSlotOffset = 0x380;
 constexpr size_t kNoteOffset = 0x400;
 constexpr size_t kGnuHashOffset = 0x480;
 constexpr size_t kSysvHashOffset = 0x4c0;
+constexpr size_t kVersymOffset = 0x500;
+constexpr size_t kVerdefOffset = 0x520;
+constexpr uint32_t kVersionNameOffset = 16;
+constexpr uint16_t kVersionIndex = 2;
 constexpr size_t kHeaderCount = 3;
 constexpr size_t kStringSize = 64;
 constexpr uintptr_t kSymbolValue = 0x1234;
@@ -64,6 +68,8 @@ struct Options {
   HashTable hash = HashTable::Gnu;
   bool hash_outside = false;
   uint16_t symbol_section = 1;
+  bool versioned = false;
+  bool versym_outside = false;
 };
 
 ElfImage Build(const Options &options) {
@@ -109,11 +115,20 @@ ElfImage Build(const Options &options) {
     dynamic[i].d_tag = DT_HASH;
     dynamic[i++].d_un.d_ptr = options.hash_outside ? 0x8000 : kSysvHashOffset;
   }
+  if (options.versioned) {
+    dynamic[i].d_tag = DT_VERSYM;
+    dynamic[i++].d_un.d_ptr = options.versym_outside ? 0x8000 : kVersymOffset;
+    dynamic[i].d_tag = DT_VERDEF;
+    dynamic[i++].d_un.d_ptr = kVerdefOffset;
+    dynamic[i].d_tag = DT_VERDEFNUM;
+    dynamic[i++].d_un.d_val = 1;
+  }
   if (options.terminate)
     dynamic[i].d_tag = DT_NULL;
   headers[1].p_memsz = (i + (options.terminate ? 1 : 0)) * sizeof(ElfW(Dyn));
 
   std::strcpy(At<char>(kStringOffset), "target_symbol");
+  std::strcpy(At<char>(kStringOffset) + kVersionNameOffset, "DOBBY_1.0");
 
   auto *symbols = At<ElfW(Sym)>(kSymbolOffset);
   symbols[1].st_name = options.symbol_name;
@@ -138,6 +153,17 @@ ElfImage Build(const Options &options) {
     sysv[1] = 2; // nchain
     sysv[2] = 1; // bucket[0]
     sysv[4] = 0; // chain[1] terminates the bucket chain
+  }
+
+  if (options.versioned) {
+    At<ElfW(Half)>(kVersymOffset)[1] = kVersionIndex;
+    auto *definition = At<ElfW(Verdef)>(kVerdefOffset);
+    definition->vd_version = 1;
+    definition->vd_ndx = kVersionIndex;
+    definition->vd_cnt = 1;
+    definition->vd_aux = sizeof(ElfW(Verdef));
+    auto *aux = reinterpret_cast<ElfW(Verdaux) *>(reinterpret_cast<uint8_t *>(definition) + sizeof(ElfW(Verdef)));
+    aux->vda_name = kVersionNameOffset;
   }
 
   auto *relocation = At<Relocation>(kRelocOffset);
@@ -242,6 +268,22 @@ void TestHashTableOutsideImageRejected() {
   CHECK(!ElfFindDynamicSymbol(Build(options), "target_symbol"));
 }
 
+void TestFindsVersionedSymbol() {
+  Options options;
+  options.versioned = true;
+  CHECK(ElfFindDynamicSymbol(Build(options), "target_symbol", "DOBBY_1.0"));
+  CHECK(!ElfFindDynamicSymbol(Build(options), "target_symbol", "DOBBY_2.0"));
+  CHECK(ElfFindDynamicSymbol(Build(options), "target_symbol"));
+  CHECK(!ElfFindDynamicSymbol(Build({}), "target_symbol", "DOBBY_1.0"));
+}
+
+void TestVersymOutsideImageRejected() {
+  Options options;
+  options.versioned = true;
+  options.versym_outside = true;
+  CHECK(!ElfFindDynamicSymbol(Build(options), "target_symbol", "DOBBY_1.0"));
+}
+
 void TestUndefinedSymbolIsEmpty() {
   Options options;
   options.hash = HashTable::Sysv;
@@ -262,6 +304,8 @@ int main() {
   TestUnknownSymbolIsEmpty();
   TestNoHashTableIsEmpty();
   TestHashTableOutsideImageRejected();
+  TestFindsVersionedSymbol();
+  TestVersymOutsideImageRejected();
   TestUndefinedSymbolIsEmpty();
   if (failures) {
     std::fprintf(stderr, "%d checks failed\n", failures);

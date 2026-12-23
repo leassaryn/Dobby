@@ -48,8 +48,10 @@ struct ElfSymbol {
 // image's GNU hash (DT_GNU_HASH) or SysV hash (DT_HASH) table. Returns
 // nullopt when the name is absent or the tables are malformed. Without a hash
 // table the dynamic symbol table has no known extent, so it is not scanned
-// linearly.
-std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string_view name);
+// linearly. A non-empty `version` also requires the symbol's DT_VERDEF version
+// name to match; the hidden bit of DT_VERSYM is ignored.
+std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string_view name,
+                                              std::string_view version = {});
 
 // Read the GNU build ID note, if the image has one.
 std::optional<std::vector<uint8_t>> ElfReadBuildId(const ElfImage &image);

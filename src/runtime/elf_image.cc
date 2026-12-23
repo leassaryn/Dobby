@@ -352,7 +352,7 @@ uint32_t GnuHash(std::string_view name) {
 
 } // namespace
 
-std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string_view name) {
+std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string_view name, std::string_view version) {
   if (name.empty())
     return std::nullopt;
   const ElfW(Dyn) *dynamic = nullptr;
@@ -370,7 +370,8 @@ std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string
   if (!dynamic)
     return std::nullopt;
   uintptr_t symbols = 0, strings = 0, gnu_hash_table = 0, sysv_hash_table = 0;
-  size_t string_size = 0, symbol_size = 0;
+  uintptr_t versym = 0, verdef = 0;
+  size_t string_size = 0, symbol_size = 0, verdef_count = 0;
   bool terminated = false;
   for (size_t i = 0; i < count; ++i) {
     const auto &d = dynamic[i];
@@ -397,6 +398,15 @@ std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string
     case DT_HASH:
       sysv_hash_table = d.d_un.d_ptr;
       break;
+    case DT_VERSYM:
+      versym = d.d_un.d_ptr;
+      break;
+    case DT_VERDEF:
+      verdef = d.d_un.d_ptr;
+      break;
+    case DT_VERDEFNUM:
+      verdef_count = d.d_un.d_val;
+      break;
     }
   }
   if (!terminated || symbol_size != sizeof(ElfW(Sym)) || !string_size)
@@ -407,9 +417,50 @@ std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string
     gnu_hash_table = image.Pointer(gnu_hash_table, 4 * sizeof(uint32_t));
   if (sysv_hash_table)
     sysv_hash_table = image.Pointer(sysv_hash_table, 2 * sizeof(uint32_t));
+  if (versym)
+    versym = image.Pointer(versym, sizeof(ElfW(Half)));
+  if (verdef_count > 65535)
+    return std::nullopt;
+  if (verdef_count)
+    verdef = image.Pointer(verdef, sizeof(ElfW(Verdef)));
   if (!symbols || !strings || (!gnu_hash_table && !sysv_hash_table))
     return std::nullopt;
+  if (!version.empty() && (!versym || !verdef))
+    return std::nullopt;
   const char *string_table = reinterpret_cast<const char *>(strings);
+
+  // Version definitions of this image, keyed by the DT_VERSYM index. Only the
+  // first name of each definition is the version name.
+  std::unordered_map<uint16_t, std::string_view> version_names;
+  if (!version.empty()) {
+    uintptr_t definition = verdef;
+    for (size_t n = 0; n < verdef_count; ++n) {
+      if (!image.Contains(definition, sizeof(ElfW(Verdef))))
+        return std::nullopt;
+      const auto &v = *reinterpret_cast<const ElfW(Verdef) *>(definition);
+      if (v.vd_version != 1 || v.vd_aux > UINTPTR_MAX - definition)
+        return std::nullopt;
+      uintptr_t aux = definition + v.vd_aux;
+      for (size_t k = 0; k < v.vd_cnt; ++k) {
+        if (!image.Contains(aux, sizeof(ElfW(Verdaux))))
+          return std::nullopt;
+        const auto &a = *reinterpret_cast<const ElfW(Verdaux) *>(aux);
+        if (a.vda_name >= string_size)
+          return std::nullopt;
+        const char *version_name = string_table + a.vda_name;
+        if (!memchr(version_name, 0, string_size - a.vda_name))
+          return std::nullopt;
+        if (k == 0)
+          version_names[v.vd_ndx & 0x7fff] = version_name;
+        if (k + 1 < v.vd_cnt && (!a.vda_next || a.vda_next > UINTPTR_MAX - aux))
+          return std::nullopt;
+        aux += a.vda_next;
+      }
+      if (n + 1 < verdef_count && (!v.vd_next || v.vd_next > UINTPTR_MAX - definition))
+        return std::nullopt;
+      definition += v.vd_next;
+    }
+  }
 
   // Returns the symbol when index names `name` and it is a defined
   // function/object/notype, false for a different or unusable symbol, and
@@ -438,6 +489,16 @@ std::optional<ElfSymbol> ElfFindDynamicSymbol(const ElfImage &image, std::string
     if (name != std::string_view(symbol_name) || symbol.st_shndx == SHN_UNDEF ||
         (type != STT_FUNC && type != STT_OBJECT && type != STT_NOTYPE))
       return std::nullopt;
+    if (!version.empty()) {
+      if (index > (UINTPTR_MAX - versym) / sizeof(ElfW(Half)))
+        return std::nullopt;
+      const uintptr_t entry = versym + index * sizeof(ElfW(Half));
+      if (!image.Contains(entry, sizeof(ElfW(Half))))
+        return std::nullopt;
+      const auto found = version_names.find(*reinterpret_cast<const ElfW(Half) *>(entry) & 0x7fff);
+      if (found == version_names.end() || version != found->second)
+        return std::nullopt;
+    }
     if (symbol.st_value > UINTPTR_MAX - image.base)
       return std::nullopt;
     return ElfSymbol{image.base + symbol.st_value, static_cast<size_t>(symbol.st_size), static_cast<uint8_t>(type),
