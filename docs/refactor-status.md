@@ -30,6 +30,8 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Exported-symbol gate in CI | `89284a3` |
 | Cache maintenance scoped to ARM/ARM64 | `3d87cee` |
 | Directory names normalized and nesting flattened | `d3331d1` |
+| Uninitialized-variable fixes | `ca32850` |
+| Dead code, unused members and 64-bit MOV analysis fix | `dee8c9a` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
