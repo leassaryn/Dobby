@@ -1,5 +1,6 @@
 #include "support/dobby_internal.h"
 #include "architecture/assembler/assembler_arm64.h"
+#include "backend/code_allocator.h"
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -19,7 +20,7 @@ template <class F> void Reject(F emit) {
   DobbySetError(DOBBY_ERROR_NONE);
   emit(a);
   if (a.valid() || a.GetCodeBuffer()->getSize() || DobbyGetLastError() != DOBBY_ERROR_INVALID_ENCODING ||
-      AssemblyCodeBuilder::FinalizeFromTurboAssembler(&a))
+      AssemblyCodeBuilder::FinalizeFromTurboAssembler(&a, &MemoryCodeAllocator::Shared()))
     std::abort();
 }
 int main() {

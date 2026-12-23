@@ -1,5 +1,6 @@
 #include "support/dobby_internal.h"
 #include "architecture/common/instruction_relocation.h"
+#include "backend/code_allocator.h"
 #include "arm64_corpus.h"
 
 #include <capstone/capstone.h>
@@ -344,7 +345,7 @@ int main(int argc, char **argv) {
       AssemblyCodeChunk origin{}, relocated{};
       origin.init_region_range(source.address(), fixture.displaced);
       DobbySetError(DOBBY_ERROR_NONE);
-      GenRelocateCodeAndBranch(source.data, &origin, &relocated);
+      GenRelocateCodeAndBranch(source.data, &origin, &relocated, &MemoryCodeAllocator::Shared());
       Require(relocated.address && relocated.length,
               std::string(fixture.name) + ": " + DobbyGetErrorMessage(DobbyGetLastError()));
 #ifdef DOBBY_EMULATOR_FAR

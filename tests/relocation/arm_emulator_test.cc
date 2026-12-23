@@ -1,6 +1,8 @@
 #include "support/dobby_internal.h"
 #include "architecture/common/instruction_relocation.h"
 #include "architecture/common/instruction_plan.h"
+#include "memory/memory_arena.h"
+#include "memory/platform_interface/ExecMemory/code_patch_tool.h"
 #include <capstone/capstone.h>
 #include <unicorn/unicorn.h>
 #include <array>
@@ -9,6 +11,19 @@
 #include <cstdio>
 #include <sys/mman.h>
 namespace {
+class TestCodeAllocator : public CodeAllocator {
+public:
+  AssemblyCodeChunk *Allocate(uintptr_t position, size_t range, size_t size) override {
+    (void)position;
+    (void)range;
+    return MemoryArena::AllocateCodeChunk(static_cast<int>(size));
+  }
+  bool Write(AssemblyCodeChunk *chunk, const void *data, size_t size) override {
+    auto *bytes = static_cast<uint8_t *>(const_cast<void *>(data));
+    return CodePatch(chunk->address, bytes, static_cast<uint32_t>(size)) == kMemoryOperationSuccess;
+  }
+};
+TestCodeAllocator allocator;
 void Check(bool v, const char *s) {
   if (!v)
     throw std::runtime_error(s);
@@ -159,7 +174,7 @@ int main() {
       origin.init_region_range(reinterpret_cast<uintptr_t>(source.p) | f.thumb, f.displaced);
       DobbySetError(DOBBY_ERROR_NONE);
       GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(source.p) | f.thumb), &origin,
-                               &relocated);
+                               &relocated, &allocator);
       Check(relocated.address, f.name);
       for (unsigned seed = 0; seed < 16; ++seed)
         Check(Run(source, dest, reinterpret_cast<uintptr_t>(relocated.address), origin.length, f.thumb, false, seed) ==
@@ -171,7 +186,7 @@ int main() {
     memcpy(source.p, it, sizeof(it));
     AssemblyCodeChunk origin{}, relocated{};
     origin.init_region_range(reinterpret_cast<uintptr_t>(source.p) | 1, 4);
-    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(source.p) | 1), &origin, &relocated);
+    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(source.p) | 1), &origin, &relocated, &allocator);
     Check(!relocated.address && DobbyGetLastError() == DOBBY_ERROR_UNSUPPORTED_INSTRUCTION, "IT rejection");
     // Last halfword in a mapping: no speculative four-byte read or next-instruction fetch.
     auto *edge = static_cast<uint8_t *>(source.p) + 4094;
@@ -181,21 +196,21 @@ int main() {
     origin.init_region_range(reinterpret_cast<uintptr_t>(edge) | 1, 2);
     relocated.init_region_range(0, 0);
     DobbySetError(DOBBY_ERROR_NONE);
-    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated);
+    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated, &allocator);
     Check(relocated.address, "last-halfword relocation");
     narrow = 0xf000;
     memcpy(edge, &narrow, 2);
     origin.init_region_range(reinterpret_cast<uintptr_t>(edge) | 1, 2);
     relocated.init_region_range(0, 0);
     DobbySetError(DOBBY_ERROR_NONE);
-    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated);
+    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated, &allocator);
     Check(!relocated.address && DobbyGetLastError() == DOBBY_ERROR_UNSUPPORTED_INSTRUCTION, "truncated Thumb-2");
     const uint32_t conditional_literal = 0x059f0000;
     memcpy(source.p, &conditional_literal, 4);
     origin.init_region_range(reinterpret_cast<uintptr_t>(source.p), 4);
     relocated.init_region_range(0, 0);
     DobbySetError(DOBBY_ERROR_NONE);
-    GenRelocateCodeAndBranch(source.p, &origin, &relocated);
+    GenRelocateCodeAndBranch(source.p, &origin, &relocated, &allocator);
     Check(!relocated.address && DobbyGetLastError() == DOBBY_ERROR_UNSUPPORTED_INSTRUCTION,
           "conditional ARM literal rejection");
     MemoryArena::page_chunks = nullptr;

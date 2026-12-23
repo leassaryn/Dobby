@@ -1,7 +1,6 @@
 #include "core/hook_lifecycle.h"
 #include "core/interceptor.h"
 #include "support/diagnostics.h"
-#include "memory/near_memory_arena.h"
 #include <atomic>
 #include <errno.h>
 
@@ -62,10 +61,7 @@ PUBLIC int DobbyGetResourceStats(DobbyResourceStats *stats) {
   result.struct_size = sizeof(result);
   result.registered_hooks = Interceptor::SharedInstance()->GetHookEntryCount();
   result.retired_hooks = retired_count;
-  result.retained_code_bytes = MemoryArena::RetainedBytes();
-#ifdef DOBBY_HAS_NEAR_BRANCH
-  result.retained_code_bytes += NearMemoryArena::RetainedBytes();
-#endif
+  result.retained_code_bytes = DobbyRetainedCodeBytes();
   *stats = result;
   return DobbySuccess();
 }
@@ -86,10 +82,7 @@ PUBLIC int DobbyReleaseCodeMemory(size_t *released_bytes) {
   reset_closure_bridge();
 #endif
   size_t released = 0;
-  bool success = MemoryArena::ReleaseAll(released);
-#ifdef DOBBY_HAS_NEAR_BRANCH
-  success = NearMemoryArena::ReleaseAll(released) && success;
-#endif
+  bool success = DobbyReleaseAllCodeBytes(released);
   if (released_bytes)
     *released_bytes = released;
   if (!success)
