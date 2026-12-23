@@ -4,9 +4,9 @@
 #endif
 
 #include "support/dobby_internal.h"
-#include "core/Interceptor.h"
-#include "core/HookLifecycle.h"
-#include "backend/routing/InterceptRouting.h"
+#include "core/interceptor.h"
+#include "core/hook_lifecycle.h"
+#include "backend/routing/intercept_routing.h"
 
 #if defined(__linux__) || defined(__APPLE__)
 __attribute__((constructor)) static void ctor() {

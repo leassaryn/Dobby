@@ -3,7 +3,7 @@
 
 #include "support/dobby_internal.h"
 
-#include "backend/trampoline/ClosureTrampolineBridge/AssemblyClosureTrampoline.h"
+#include "backend/trampoline/ClosureTrampolineBridge/assembly_closure_trampoline.h"
 
 extern "C" {
 void instrument_routing_dispatch(RegisterContext *ctx, ClosureTrampolineEntry *entry);

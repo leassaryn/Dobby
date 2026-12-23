@@ -1,6 +1,6 @@
 #include "plugins/bionic_linker_restriction/bionic_linker_restriction.h"
 #include "support/dobby_internal.h"
-#include "core/Interceptor.h"
+#include "core/interceptor.h"
 #include <dlfcn.h>
 #include <sys/system_properties.h>
 #include <cstdlib>

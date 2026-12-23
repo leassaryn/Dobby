@@ -2,7 +2,7 @@
 #define DOBBY_INTERNAL_H
 
 #include "dobby.h"
-#include "core/DobbyError.h"
+#include "core/dobby_error.h"
 
 #include "logging/logging.h"
 #include "logging/check_logging.h"
@@ -14,12 +14,12 @@
 
 #include "platform/android/UnifiedInterface/platform.h"
 
-#include "memory/platform_interface/StdMemory.h"
-#include "memory/platform_interface/ExecMemory/CodePatchTool.h"
-#include "memory/platform_interface/ExecMemory/ClearCacheTool.h"
+#include "memory/platform_interface/std_memory.h"
+#include "memory/platform_interface/ExecMemory/code_patch_tool.h"
+#include "memory/platform_interface/ExecMemory/clear_cache_tool.h"
 
-#include "memory/MemoryArena.h"
-#include "memory/AssemblyCodeBuilder.h"
+#include "memory/memory_arena.h"
+#include "memory/assembly_code_builder.h"
 
 #include <stdlib.h>
 #include <string.h>

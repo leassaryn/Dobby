@@ -136,67 +136,67 @@ include_directories(
 set(DOBBY_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   # cpu
-  src/architecture/CpuFeature.cc
-  src/architecture/CpuRegister.cc
+  src/architecture/cpu_feature.cc
+  src/architecture/cpu_register.cc
 
   # assembler
   src/architecture/assembler/assembler.cc
-  src/architecture/assembler/assembler-${core_arch}.cc
+  src/architecture/assembler/assembler_${core_arch}.cc
 
   # codegen
-  src/architecture/codegen/codegen-${core_arch}.cc
+  src/architecture/codegen/codegen_${core_arch}.cc
 
   # memory kit
-  src/memory/code_buffer/CodeBufferBase.cc
-  src/memory/code_buffer/code-buffer-${arch1}.cc
-  src/memory/AssemblyCodeBuilder.cc
-  src/memory/MemoryArena.cc
+  src/memory/code_buffer/code_buffer_base.cc
+  src/memory/code_buffer/code_buffer_${arch1}.cc
+  src/memory/assembly_code_builder.cc
+  src/memory/memory_arena.cc
 
   # instruction relocation
-  src/architecture/${arch1}/${ARCH1}InstructionRelocation.cc
+  src/architecture/${arch1}/${arch1}_instruction_relocation.cc
 
   # intercept routing
-  src/backend/routing/InterceptRouting.cpp
+  src/backend/routing/intercept_routing.cpp
 
   # intercept routing trampoline
-  src/backend/trampoline/Trampoline/${arch1}/trampoline-${arch1}.cc
+  src/backend/trampoline/Trampoline/${arch1}/trampoline_${arch1}.cc
 
   # intercept routing plugin (buildin)
-  src/backend/routing/Routing/FunctionInlineReplace/function-inline-replace.cc
-  src/backend/routing/Routing/FunctionInlineReplace/FunctionInlineReplaceExport.cc
+  src/backend/routing/Routing/FunctionInlineReplace/function_inline_replace.cc
+  src/backend/routing/Routing/FunctionInlineReplace/function_inline_replace_export.cc
 
   # plugin register
-  src/backend/routing/RoutingPlugin/RoutingPlugin.cc
+  src/backend/routing/RoutingPlugin/routing_plugin.cc
 
   # platform util
-  src/runtime/PlatformUtil/${platform2}/ProcessRuntimeUtility.cc
+  src/runtime/PlatformUtil/${platform2}/process_runtime_utility.cc
 
   # user mode - platform interface
-  src/platform/android/UnifiedInterface/platform-${platform1}.cc
+  src/platform/android/UnifiedInterface/platform_${platform1}.cc
 
   # user mode - executable memory
-  src/memory/exec_memory/code-patch-tool-${platform1}.cc
-  src/memory/exec_memory/clear-cache-tool-all.c
+  src/memory/exec_memory/code_patch_tool_${platform1}.cc
+  src/memory/exec_memory/clear_cache_tool_all.c
 
   # main
-  src/api/ModernAPI.cpp
-  src/core/TargetAnalysis.cpp
-  src/runtime/ModuleImport.cpp
-  src/runtime/PluginSupport/Diagnostics.cpp
-  src/runtime/PluginSupport/DeferredHooks.cpp
-  src/core/HookLifecycle.cpp
-  src/core/DobbyError.cpp
+  src/api/modern_api.cpp
+  src/core/target_analysis.cpp
+  src/runtime/module_import.cpp
+  src/runtime/PluginSupport/diagnostics.cpp
+  src/runtime/PluginSupport/deferred_hooks.cpp
+  src/core/hook_lifecycle.cpp
+  src/core/dobby_error.cpp
   src/core/dobby.cpp
-  src/core/Interceptor.cpp
+  src/core/interceptor.cpp
   )
 
 if(DynamicBinaryInstrument)
   set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
     # closure trampoline bridge
-    src/backend/trampoline/ClosureTrampolineBridge/common-bridge-handler.cc
-    src/backend/trampoline/ClosureTrampolineBridge/${arch1}/helper-${arch1}.cc
-    src/backend/trampoline/ClosureTrampolineBridge/${arch1}/closure-bridge-${arch1}.cc
-    src/backend/trampoline/ClosureTrampolineBridge/${arch1}/${ARCH1}AssemblyClosureTrampoline.cc
+    src/backend/trampoline/ClosureTrampolineBridge/common_bridge_handler.cc
+    src/backend/trampoline/ClosureTrampolineBridge/${arch1}/helper_${arch1}.cc
+    src/backend/trampoline/ClosureTrampolineBridge/${arch1}/closure_bridge_${arch1}.cc
+    src/backend/trampoline/ClosureTrampolineBridge/${arch1}/${arch1}_assembly_closure_trampoline.cc
 
     # user mode - multi thread support
     # source/UserMode/MultiThreadSupport/ThreadSupport.cpp
@@ -209,8 +209,8 @@ if(DynamicBinaryInstrument)
   add_definitions(-DDOBBY_HAS_DBI)
   message(STATUS "[Dobby] Enable dynamic binary instrument(hook instruction with register context)")
   set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
-    src/backend/routing/Routing/DynamicBinaryInstrument/dynamic-binary-instrument.cc
-    src/backend/routing/Routing/DynamicBinaryInstrument/DynamicBinaryInstrumentExport.cc
+    src/backend/routing/Routing/DynamicBinaryInstrument/dynamic_binary_instrument.cc
+    src/backend/routing/Routing/DynamicBinaryInstrument/dynamic_binary_instrument_export.cc
     src/backend/routing/Routing/DynamicBinaryInstrument/intercept_routing_handler.cc
     )
 endif()
@@ -219,8 +219,8 @@ if(NearBranch)
   add_definitions(-DDOBBY_HAS_NEAR_BRANCH)
   message(STATUS "[Dobby] Enable near branch trampoline(trampoline within single instruction)")
   set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
-    src/backend/routing/RoutingPlugin/NearBranchTrampoline/NeaBranchTrampoline.cc
-    src/memory/NearMemoryArena.cc)
+    src/backend/routing/RoutingPlugin/NearBranchTrampoline/nea_branch_trampoline.cc
+    src/memory/near_memory_arena.cc)
 endif()
 
 add_subdirectory(external/misc-helper)
@@ -456,15 +456,15 @@ if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
 endif()
 if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
   add_executable(dobby_relocation_arm_test tests/relocation/arm_emulator_test.cc
-    src/core/DobbyError.cpp src/runtime/PluginSupport/Diagnostics.cpp src/architecture/CpuRegister.cc
-    src/architecture/assembler/assembler.cc src/architecture/assembler/assembler-arm.cc
-    src/architecture/codegen/codegen-arm.cc src/memory/AssemblyCodeBuilder.cc
-    src/memory/MemoryArena.cc src/memory/code_buffer/CodeBufferBase.cc
-    src/memory/code_buffer/code-buffer-arm.cc
-    src/architecture/arm/ARMInstructionRelocation.cc
-    src/runtime/PlatformUtil/Linux/ProcessRuntimeUtility.cc
-    src/platform/android/UnifiedInterface/platform-posix.cc
-    src/memory/exec_memory/code-patch-tool-posix.cc src/memory/exec_memory/clear-cache-tool-all.c
+    src/core/dobby_error.cpp src/runtime/PluginSupport/diagnostics.cpp src/architecture/cpu_register.cc
+    src/architecture/assembler/assembler.cc src/architecture/assembler/assembler_arm.cc
+    src/architecture/codegen/codegen_arm.cc src/memory/assembly_code_builder.cc
+    src/memory/memory_arena.cc src/memory/code_buffer/code_buffer_base.cc
+    src/memory/code_buffer/code_buffer_arm.cc
+    src/architecture/arm/arm_instruction_relocation.cc
+    src/runtime/PlatformUtil/Linux/process_runtime_utility.cc
+    src/platform/android/UnifiedInterface/platform_posix.cc
+    src/memory/exec_memory/code_patch_tool_posix.cc src/memory/exec_memory/clear_cache_tool_all.c
     ${logging.SOURCE_FILE_LIST} ${xnucxx.SOURCE_FILE_LIST})
   target_compile_definitions(dobby_relocation_arm_test PRIVATE DOBBY_TEST_TARGET_ARM)
   target_link_libraries(dobby_relocation_arm_test PRIVATE PkgConfig::CAPSTONE PkgConfig::UNICORN dl)

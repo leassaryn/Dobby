@@ -1,8 +1,8 @@
 #ifndef CORE_ASSEMBLER_H
 #define CORE_ASSEMBLER_H
 
-#include "memory/code_buffer/CodeBufferBase.h"
-#include "core/DobbyError.h"
+#include "memory/code_buffer/code_buffer_base.h"
+#include "core/dobby_error.h"
 
 class CodeBuffer;
 
@@ -102,9 +102,9 @@ protected:
 #if 0
 #include "globals.h"
 #if TARGET_ARCH_ARM
-#include "architecture/assembler/assembler-arm.h"
+#include "architecture/assembler/assembler_arm.h"
 #elif TARGET_ARCH_ARM64
-#include "architecture/assembler/assembler-arm64.h"
+#include "architecture/assembler/assembler_arm64.h"
 #else
 #error "unsupported architecture"
 #endif

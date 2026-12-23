@@ -1,9 +1,9 @@
 #include "plugins/symbol_resolver/dobby_symbol_resolver.h"
 #include "dobby.h"
-#include "core/DobbyError.h"
+#include "core/dobby_error.h"
 #include "support/common_header.h"
-#include "core/HookLifecycle.h"
-#include "runtime/PluginSupport/ElfSymbols.h"
+#include "core/hook_lifecycle.h"
+#include "runtime/PluginSupport/elf_symbols.h"
 
 #include <elf.h>
 #include <dlfcn.h>

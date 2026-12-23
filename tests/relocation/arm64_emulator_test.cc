@@ -1,5 +1,5 @@
 #include "support/dobby_internal.h"
-#include "architecture/common/InstructionRelocation.h"
+#include "architecture/common/instruction_relocation.h"
 #include "arm64_corpus.h"
 
 #include <capstone/capstone.h>

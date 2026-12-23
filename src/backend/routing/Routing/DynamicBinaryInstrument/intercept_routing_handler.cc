@@ -1,11 +1,11 @@
 #include "backend/routing/Routing/DynamicBinaryInstrument/intercept_routing_handler.h"
 
 #include "support/dobby_internal.h"
-#include "core/HookLifecycle.h"
+#include "core/hook_lifecycle.h"
 
-#include "backend/routing/Routing/DynamicBinaryInstrument/dynamic-binary-instrument.h"
+#include "backend/routing/Routing/DynamicBinaryInstrument/dynamic_binary_instrument.h"
 
-#include "backend/trampoline/ClosureTrampolineBridge/common-bridge-handler.h"
+#include "backend/trampoline/ClosureTrampolineBridge/common_bridge_handler.h"
 
 void instrument_call_forward_handler(RegisterContext *ctx, HookEntry *entry) {
   InstrumentCallbackScope callback_scope;

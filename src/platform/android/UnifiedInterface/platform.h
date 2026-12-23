@@ -3,7 +3,7 @@
 
 #include <stdarg.h>
 
-#include "memory/platform_interface/StdMemory.h"
+#include "memory/platform_interface/std_memory.h"
 
 namespace base {
 // ================================================================
