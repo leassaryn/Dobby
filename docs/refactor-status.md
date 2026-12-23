@@ -26,6 +26,7 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | Process maps moved to the platform layer | `06cf599` |
 | Module boundary gate in CI | `15527fc` |
 | ELF image parsing extracted and unit-tested | `8d24f56` |
+| Dead legacy helpers removed | `6420283` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test

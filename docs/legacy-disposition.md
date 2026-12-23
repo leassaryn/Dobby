@@ -39,6 +39,14 @@ Status: Phase 1 deliverable of [the roadmap](roadmap.md). Summarizes the per-fil
 - `source/core/modules/emulator/` is a stub needed for host builds; confirm with a host build before removing.
 - `builtin-plugin/BionicLinkerRestriction/` is optional and OFF by default; it has no baseline test.
 
+## Phase 7 update
+
+Removed after the dependency audit (commit `6420283`): `source/UserMode/UnifiedInterface/semaphore.{cc,h}`
+(V8 leftover, includes a nonexistent `src/base` path), `source/core/modules/emulator/dummy.cc`
+(empty, unreferenced), `architecture/cpu.cc` (include-only) and its x86-only
+`architecture/cpu_utils.h`. Nothing references them; the host smoke build and both Android ABIs
+still pass.
+
 ## Licensing / attribution watch list
 
 - `external/` (logging, misc-helper, xnucxx) and the relocated instruction decoders are vendored or derived code. Check license headers before deleting or replacing anything in Phase 7.
