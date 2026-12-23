@@ -9,6 +9,7 @@
 
 #include "architecture/code_buffer/code_buffer_arm.h"
 
+#include "support/object_list.h"
 #include "xnucxx/LiteMutableArray.h"
 #include "xnucxx/LiteIterator.h"
 
@@ -396,22 +397,9 @@ public:
 class TurboAssembler : public Assembler {
 public:
   TurboAssembler(void *address) : Assembler(address) {
-    data_labels_ = NULL;
-  }
-
-  ~TurboAssembler() {
-    if (data_labels_) {
-      for (size_t i = 0; i < data_labels_->getCount(); i++) {
-        RelocLabelEntry *label = (RelocLabelEntry *)data_labels_->getObject(i);
-        delete label;
-      }
-
-      delete data_labels_;
-    }
   }
 
   TurboAssembler(void *address, CodeBuffer *buffer) : Assembler(address, buffer) {
-    data_labels_ = NULL;
   }
 
   void Ldr(Register rt, PseudoLabel *label) {
@@ -455,7 +443,7 @@ public:
   }
 
   void RelocBind() {
-    if (data_labels_ == NULL)
+    if (!data_labels_)
       return;
     for (size_t i = 0; i < data_labels_->getCount(); i++) {
       RelocLabelEntry *label = (RelocLabelEntry *)data_labels_->getObject(i);
@@ -465,18 +453,18 @@ public:
   }
 
   void AppendRelocLabelEntry(RelocLabelEntry *label) {
-    if (data_labels_ == NULL) {
-      data_labels_ = new LiteMutableArray(8);
+    if (!data_labels_) {
+      data_labels_.reset(new LiteMutableArray(8));
     }
     data_labels_->pushObject((LiteObject *)label);
   }
 
   LiteMutableArray *GetLabels() {
-    return data_labels_;
+    return data_labels_.get();
   }
 
 private:
-  LiteMutableArray *data_labels_;
+  dobby::OwnedLiteArray<RelocLabelEntry> data_labels_;
 };
 
 } // namespace arm

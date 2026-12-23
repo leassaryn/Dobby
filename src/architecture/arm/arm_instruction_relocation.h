@@ -3,6 +3,7 @@
 
 #include "architecture/code_allocator.h"
 #include "support/dobby_internal.h"
+#include "support/object_list.h"
 
 #include "architecture/arm/constants_arm.h"
 #include "architecture/assembler/assembler_arm.h"
@@ -243,22 +244,9 @@ private:
 class ThumbTurboAssembler : public ThumbAssembler {
 public:
   ThumbTurboAssembler(void *address) : ThumbAssembler(address) {
-    data_labels_ = NULL;
   }
 
   ThumbTurboAssembler(void *address, CodeBuffer *buffer) : ThumbAssembler(address, buffer) {
-    data_labels_ = NULL;
-  }
-
-  ~ThumbTurboAssembler() {
-    if (data_labels_) {
-      for (size_t i = 0; i < data_labels_->getCount(); i++) {
-        auto *label = reinterpret_cast<ThumbRelocLabelEntry *>(data_labels_->getObject(i));
-        delete label;
-      }
-
-      delete data_labels_;
-    }
   }
 
   void T1_Ldr(Register rt, ThumbPseudoLabel *label) {
@@ -317,7 +305,7 @@ public:
   }
 
   void RelocBind() {
-    if (data_labels_ == NULL)
+    if (!data_labels_)
       return;
     for (size_t i = 0; i < data_labels_->getCount(); i++) {
       ThumbRelocLabelEntry *label = (ThumbRelocLabelEntry *)data_labels_->getObject(i);
@@ -328,18 +316,18 @@ public:
   }
 
   void AppendRelocLabelEntry(ThumbRelocLabelEntry *label) {
-    if (data_labels_ == NULL) {
-      data_labels_ = new LiteMutableArray(8);
+    if (!data_labels_) {
+      data_labels_.reset(new LiteMutableArray(8));
     }
     data_labels_->pushObject((LiteObject *)label);
   }
 
   LiteMutableArray *GetLabels() {
-    return data_labels_;
+    return data_labels_.get();
   }
 
 private:
-  LiteMutableArray *data_labels_;
+  dobby::OwnedLiteArray<ThumbRelocLabelEntry> data_labels_;
 };
 
 #if 0

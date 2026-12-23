@@ -370,8 +370,8 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
     while (turbo_assembler_.pc_offset() % 16)
       _ nop();
     literal.pool_offset = turbo_assembler_.pc_offset();
-    turbo_assembler_.GetCodeBuffer()->EmitBuffer(static_cast<uint8_t *>(buffer) + (literal.source - origin_start),
-                                                 literal.size);
+    turbo_assembler_.GetCodeBuffer()->EmitBuffer(
+        std::span<const uint8_t>(static_cast<uint8_t *>(buffer) + (literal.source - origin_start), literal.size));
   }
 
   if (!turbo_assembler_.valid())

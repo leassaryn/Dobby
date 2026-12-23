@@ -659,7 +659,8 @@ void gen_thumb_relocate_code(LiteMutableArray *relo_map, ThumbTurboAssembler *tu
       auto *map = new ReloMapEntry{curr_orig_pc - Thumb_PC_OFFSET, static_cast<addr32_t>(turbo_assembler_->pc_offset()),
                                    static_cast<int>(block_size)};
       relo_map->pushObject(reinterpret_cast<LiteObject *>(map));
-      turbo_assembler_->GetCodeBuffer()->EmitBuffer(reinterpret_cast<void *>(buffer_cursor), block_size);
+      turbo_assembler_->GetCodeBuffer()->EmitBuffer(
+          std::span<const uint8_t>(reinterpret_cast<const uint8_t *>(buffer_cursor), block_size));
       curr_orig_pc += block_size;
       buffer_cursor += block_size;
       curr_relo_pc = relocated->raw_instruction_start() + Thumb_PC_OFFSET + turbo_assembler_->pc_offset();

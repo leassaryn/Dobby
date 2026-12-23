@@ -135,7 +135,8 @@ bool InterceptRouting::GenerateTrampolineBuffer(void *src, void *dst) {
     if (entry_->needs_bti_prefix && GetTrampolineBuffer()) {
       auto *buffer = new CodeBufferBase;
       buffer->Emit32(0xd503245fU);
-      buffer->EmitBuffer(GetTrampolineBuffer()->getRawBuffer(), GetTrampolineBuffer()->getSize());
+      buffer->EmitBuffer(std::span<const uint8_t>(static_cast<const uint8_t *>(GetTrampolineBuffer()->getRawBuffer()),
+                                                  GetTrampolineBuffer()->getSize()));
       delete GetTrampolineBuffer();
       SetTrampolineBuffer(buffer);
     }

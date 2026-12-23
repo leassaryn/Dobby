@@ -1,54 +1,31 @@
 #include "architecture/code_buffer/code_buffer_base.h"
 
-#include <cstring>
-
-#include "xnucxx/LiteMemOpt.h"
+#include <algorithm>
 
 CodeBufferBase *CodeBufferBase::Copy() {
   CodeBufferBase *result = new CodeBufferBase(this->getCapacity());
-  result->EmitBuffer(this->getRawBuffer(), this->getSize());
+  result->EmitBuffer(std::span<const uint8_t>(static_cast<const uint8_t *>(getRawBuffer()), getSize()));
   return result;
 }
 
 void CodeBufferBase::Emit8(uint8_t value) {
-  // Ensure the free space enough for the template T value
-  this->ensureCapacity(sizeof(uint8_t) + this->getSize());
-
-  *reinterpret_cast<uint8_t *>(buffer_cursor) = value;
-  buffer_cursor += sizeof(uint8_t);
+  Reserve(sizeof(value))[0] = static_cast<std::byte>(value);
 }
 
 void CodeBufferBase::Emit16(uint16_t value) {
-  // Ensure the free space enough for the template T value
-  this->ensureCapacity(sizeof(uint16_t) + this->getSize());
-
-  memcpy(buffer_cursor, &value, sizeof(value));
-  buffer_cursor += sizeof(uint16_t);
+  dobby::store_unaligned(Reserve(sizeof(value)), value);
 }
 
 void CodeBufferBase::Emit32(uint32_t value) {
-  // Ensure the free space enough for the template T value
-  this->ensureCapacity(sizeof(uint32_t) + this->getSize());
-
-  memcpy(buffer_cursor, &value, sizeof(value));
-  buffer_cursor += sizeof(uint32_t);
+  dobby::store_unaligned(Reserve(sizeof(value)), value);
 }
 
 void CodeBufferBase::Emit64(uint64_t value) {
-  // Ensure the free space enough for the template T value
-  this->ensureCapacity(sizeof(uint64_t) + this->getSize());
-
-  memcpy(buffer_cursor, &value, sizeof(value));
-  buffer_cursor += sizeof(uint64_t);
+  dobby::store_unaligned(Reserve(sizeof(value)), value);
 }
 
-void CodeBufferBase::EmitBuffer(void *buffer, int buffer_size) {
-  // Ensure the free space enough for the template T value
-  this->ensureCapacity(buffer_size + this->getSize());
-
-  _memcpy(buffer_cursor, buffer, buffer_size);
-
-  buffer_cursor += buffer_size;
+void CodeBufferBase::EmitBuffer(std::span<const uint8_t> data) {
+  std::ranges::copy(std::as_bytes(data), Reserve(data.size()).begin());
 }
 
 #if 0 // Template Advanced won't enable even in userspace

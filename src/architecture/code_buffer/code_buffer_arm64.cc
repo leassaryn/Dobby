@@ -3,29 +3,20 @@
 
 #include "architecture/code_buffer/code_buffer_arm64.h"
 
-#include <cstring>
-
 arm64_inst_t CodeBuffer::LoadInst(int offset) {
-  return *reinterpret_cast<int32_t *>(buffer + offset);
+  return LoadUnaligned<arm64_inst_t>(offset);
 }
 
 void CodeBuffer::FixBindLabel(int offset, arm64_inst_t instr) {
-  *reinterpret_cast<arm64_inst_t *>(buffer + offset) = instr;
-  return;
+  StoreUnaligned(offset, instr);
 }
 
 void CodeBuffer::EmitInst(arm64_inst_t instr) {
-  ensureCapacity(getSize() + sizeof(arm64_inst_t));
-  *reinterpret_cast<arm64_inst_t *>(getCursor()) = instr;
-  buffer_cursor += sizeof(arm64_inst_t);
-  return;
+  dobby::store_unaligned(Reserve(sizeof(instr)), instr);
 }
 
 void CodeBuffer::Emit64(int64_t data) {
-  ensureCapacity(getSize() + sizeof(int64_t));
-  memcpy(getCursor(), &data, sizeof(data));
-  buffer_cursor += sizeof(int64_t);
-  return;
+  dobby::store_unaligned(Reserve(sizeof(data)), data);
 }
 
 #endif
