@@ -18,9 +18,9 @@ public:
 
   // fix the instruction which not link to the label yet.
   void link_confused_instructions(CodeBuffer *buffer = nullptr) {
-    CodeBuffer *_buffer;
-    if (buffer)
-      _buffer = buffer;
+    if (!buffer)
+      UNREACHABLE();
+    CodeBuffer *_buffer = buffer;
 
     for (size_t i = 0; i < instructions_.getCount(); i++) {
       PseudoLabelInstruction *instruction = (PseudoLabelInstruction *)instructions_.getObject(i);

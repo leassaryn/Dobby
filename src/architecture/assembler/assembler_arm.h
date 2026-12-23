@@ -238,12 +238,9 @@ public:
     // offset
     encoding |= bits(abs(operand.offset_), 0, 11);
 
-    // addr mode
-    uint32_t P, W;
-    if (operand.addrmode_ == Offset) {
-      P = 1;
-      W = 0;
-    } else if (operand.addrmode_ == PostIndex) {
+    // addr mode, defaulting to offset addressing
+    uint32_t P = 1, W = 0;
+    if (operand.addrmode_ == PostIndex) {
       P = 0;
       W = 0;
     } else if (operand.addrmode_ == PreIndex) {
