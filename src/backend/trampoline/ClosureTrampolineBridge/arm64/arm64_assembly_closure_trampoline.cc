@@ -56,7 +56,8 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   _ EmitInt64((uint64_t)bridge);
 
   AssemblyCodeChunk *code = nullptr;
-  code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(reinterpret_cast<AssemblerBase *>(&turbo_assembler_), &MemoryCodeAllocator::Shared());
+  code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(reinterpret_cast<AssemblerBase *>(&turbo_assembler_),
+                                                         &MemoryCodeAllocator::Shared());
 
   if (!code) {
     delete entry;

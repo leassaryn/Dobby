@@ -155,7 +155,8 @@ void *get_closure_bridge() {
   // return to closure trampoline, but TMP_REG_0, had been modified with next hop address
   _ ret(); // AKA br x30
 
-  AssemblyCodeChunk *code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_, &MemoryCodeAllocator::Shared());
+  AssemblyCodeChunk *code =
+      AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_, &MemoryCodeAllocator::Shared());
   if (!code)
     return nullptr;
   closure_bridge = (void *)code->raw_instruction_start();

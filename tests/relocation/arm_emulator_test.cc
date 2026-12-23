@@ -186,7 +186,8 @@ int main() {
     memcpy(source.p, it, sizeof(it));
     AssemblyCodeChunk origin{}, relocated{};
     origin.init_region_range(reinterpret_cast<uintptr_t>(source.p) | 1, 4);
-    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(source.p) | 1), &origin, &relocated, &allocator);
+    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(source.p) | 1), &origin, &relocated,
+                             &allocator);
     Check(!relocated.address && DobbyGetLastError() == DOBBY_ERROR_UNSUPPORTED_INSTRUCTION, "IT rejection");
     // Last halfword in a mapping: no speculative four-byte read or next-instruction fetch.
     auto *edge = static_cast<uint8_t *>(source.p) + 4094;
@@ -196,14 +197,16 @@ int main() {
     origin.init_region_range(reinterpret_cast<uintptr_t>(edge) | 1, 2);
     relocated.init_region_range(0, 0);
     DobbySetError(DOBBY_ERROR_NONE);
-    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated, &allocator);
+    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated,
+                             &allocator);
     Check(relocated.address, "last-halfword relocation");
     narrow = 0xf000;
     memcpy(edge, &narrow, 2);
     origin.init_region_range(reinterpret_cast<uintptr_t>(edge) | 1, 2);
     relocated.init_region_range(0, 0);
     DobbySetError(DOBBY_ERROR_NONE);
-    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated, &allocator);
+    GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(edge) | 1), &origin, &relocated,
+                             &allocator);
     Check(!relocated.address && DobbyGetLastError() == DOBBY_ERROR_UNSUPPORTED_INSTRUCTION, "truncated Thumb-2");
     const uint32_t conditional_literal = 0x059f0000;
     memcpy(source.p, &conditional_literal, 4);

@@ -379,8 +379,7 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
 
   // Patch literal targets in the staging buffer before publishing any code.
   CodeBufferBase *code_buffer = turbo_assembler_.GetCodeBuffer();
-  std::unique_ptr<AssemblyCodeChunk> code(
-      allocator->Allocate(origin_start, size_t{1} << 27, code_buffer->getSize()));
+  std::unique_ptr<AssemblyCodeChunk> code(allocator->Allocate(origin_start, size_t{1} << 27, code_buffer->getSize()));
   if (!code)
     return;
   for (const auto &literal : literal_copies) {
