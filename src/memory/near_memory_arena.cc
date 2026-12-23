@@ -13,7 +13,6 @@
 #include <pthread.h>
 #endif
 
-
 #define KB (1024uLL)
 #define MB (1024uLL * KB)
 #define GB (1024uLL * MB)

@@ -7,7 +7,7 @@
 
 class NearBranchTrampolinePlugin : public RoutingPluginInterface {
   // @Return: if false will continue to iter next plugin
-  bool Prepare(InterceptRouting *routing) {
+  bool Prepare(InterceptRouting *) {
     return false;
   };
 

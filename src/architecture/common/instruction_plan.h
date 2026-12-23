@@ -180,7 +180,7 @@ inline Instruction DecodeArm64(uint32_t word, uintptr_t pc) {
         i.writes = rt;
       else if (!prefetch)
         i.reads |= rt;
-    } else if ((word & 0x7fe0ffe0U) == 0x2a0003e0U || (word & 0x7fe0ffe0U) == 0xaa0003e0U) {
+    } else if ((word & 0x7fe0ffe0U) == 0x2a0003e0U || (word & 0xffe0ffe0U) == 0xaa0003e0U) {
       // MOV (register), the ORR Rd, ZR, Rm alias.
       const unsigned rm = (word >> 16) & 31;
       i.effects_known = true;

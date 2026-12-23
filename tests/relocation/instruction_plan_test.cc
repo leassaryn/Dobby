@@ -78,6 +78,16 @@ void TestArm64DataAndMemory() {
   CHECK(add.reads == (Reg(1) | Reg(2)));
   CHECK(add.writes == Reg(0));
 
+  const Instruction mov32 = DecodeArm64(0x2a0103e0, 0x1000);
+  CHECK(mov32.effects_known);
+  CHECK(mov32.reads == Reg(1));
+  CHECK(mov32.writes == Reg(0));
+
+  const Instruction mov64 = DecodeArm64(0xaa0103e0, 0x1000);
+  CHECK(mov64.effects_known);
+  CHECK(mov64.reads == Reg(1));
+  CHECK(mov64.writes == Reg(0));
+
   const Instruction stp = DecodeArm64(0xa9bf7bfd, 0x1000);
   CHECK(stp.effects_known);
   CHECK(stp.reads & Reg(29));
