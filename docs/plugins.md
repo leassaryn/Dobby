@@ -4,6 +4,26 @@ These APIs operate on ELF modules and native addresses. They contain no IL2CPP,
 Unity, Java or game-specific resolution logic. Public declarations live in
 `include/dobby.h` and remain C-compatible.
 
+## Plugin policy
+
+A plugin is optional behavior, never a core dependency. The core library must
+build and run with every plugin disabled, and a plugin may only add behavior
+through the public API or a runtime-owned extension point (for example the
+module-activity registry). Plugins report failure through Dobby error codes;
+they never abort the process, and they never guess a private loader layout.
+
+| Plugin | Option (default) | Role | Contract | Test |
+| ------ | ---------------- | ---- | -------- | ---- |
+| SymbolResolver | `Plugin.SymbolResolver` (ON) | Backs the public `DobbySymbolResolver` | Exported symbols via the native lookup; private symbols from a bounded, validated ELF file read; fails closed with `UNSUPPORTED_FORMAT`/`NOT_FOUND` | `dobby_plugin_api_test`, `dobby_elf_symbols_test` |
+| LinkerLoadCallback | `Plugin.LinkerLoadCallback` (ON, needs SymbolResolver) | Runtime extension for image-load notifications and deferred retries | Monitor starts lazily, stops when the callback list is empty, and never writes to guessed `soinfo` layouts | `dobby_linker_callback_test`, `dobby_plugin_api_test` |
+| BionicLinkerRestriction | `Plugin.Android.BionicLinkerRestriction` (OFF, needs SymbolResolver) | Android-only best-effort linker bypass | Uses the version-aware linker environment; resolves exact private symbols or reports `UNSUPPORTED_FORMAT`; owns and reversibly installs its bypass hook | `dobby_linker_restriction_test` (built when enabled); `linker_restriction_demo.cc` |
+
+Enabling `Plugin.Android.BionicLinkerRestriction` adds
+`dobby_linker_restriction_test` to the test build. It checks the no-op disable
+path, that legacy soinfo iteration fails closed without invoking its callback,
+null-handle rejection, and that enabling either installs a bypass that can be
+disabled again or reports a real error.
+
 ## Lifecycle and ownership
 
 `DobbyQueryPluginState` reports deferred requests, module/import handles and loader
