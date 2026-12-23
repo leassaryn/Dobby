@@ -3,7 +3,7 @@
 
 #include "xnucxx/LiteMutableArray.h"
 
-#include "memory/platform_interface/std_memory.h"
+#include "support/memory_types.h"
 
 #include <pthread.h>
 

@@ -1,7 +1,7 @@
 #ifndef GET_PROCESS_MODULE_MAP_H
 #define GET_PROCESS_MODULE_MAP_H
 
-#include "memory/platform_interface/std_memory.h"
+#include "support/memory_types.h"
 
 #include <vector>
 #include <algorithm>
