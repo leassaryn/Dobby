@@ -70,7 +70,7 @@ Android processes on ARM and ARM64.
 4. Architecture-neutral code contains no `#if defined(__arm__)`-style instruction conditionals.
    ISA differences are expressed through backend traits and per-ISA sources.
 5. Platform-specific behavior stays in `platform/android` or behind an interface it owns.
-6. External code (`external/logging`, `external/xnucxx`, `external/misc-helper`) is wrapped or
+6. External code (`external/logging`, `external/xnucxx`) is wrapped or
    consumed by the lowest module that needs it. `support` owns the logging facade. `xnucxx` is
    currently used by `memory` and `architecture` (see dependency-map); it is quarantined as an
    external dependency until Phase 7 decides its fate.
@@ -370,7 +370,7 @@ A successful library build is never evidence that relocation or hooking works.
 | `source/ModuleImport.cpp`, `source/PluginSupport/` | `runtime` | ELF, modules, imports, deferred, diagnostics. |
 | `source/UserMode/PlatformUtil/`, `source/UserMode/UnifiedInterface/` | `platform/android` | Maps, POSIX. `UnifiedInterface` is simplify-or-remove. |
 | `builtin-plugin/` | `plugins` (or `runtime` if core needs it) | SymbolResolver, LinkerLoadCallback, BionicLinkerRestriction. |
-| `external/logging/`, `external/misc-helper/` | `support` | Vendored; keep attribution. |
+| `external/logging/` | `support` | Vendored; keep attribution. |
 | `external/xnucxx/` | quarantine | Required today; Phase 7 decision. |
 | `source/dobby_internal.h` | split | Must be dissolved before moves. |
 | `source/include/` | `support` / per-module | `platform_macro.h` is REWORK. |

@@ -19,7 +19,7 @@ Android is the release target; Linux/Termux is only for local smoke tests.
 - `src/platform/android/` - POSIX/bionic platform layer.
 - `src/support/` - internal headers and macros.
 - `src/plugins/` - SymbolResolver, LinkerImageLoadCallback, BionicLinkerRestriction.
-- `external/` - vendored deps (logging, xnucxx, misc-helper). Do not edit casually.
+- `external/` - vendored deps (logging, xnucxx). Do not edit casually.
 - `docs/` - hand-written markdown (api.md, engine.md, plugins.md, build-documentation.md) rendered by index.html.
 - The root CMakeLists lists sources explicitly per architecture; new files must be added there.
 

@@ -47,9 +47,13 @@ Removed after the dependency audit (commit `6420283`): `source/UserMode/UnifiedI
 `architecture/cpu_utils.h`. Nothing references them; the host smoke build and both Android ABIs
 still pass.
 
+`external/misc-helper/` (a Windows pthread shim, async logger and variable cache) was removed
+later: `CMakeLists.txt` built the static library but never linked it into `dobby`, and no source
+referenced its symbols. The remaining vendored libraries (logging, xnucxx) are still used.
+
 ## Licensing / attribution watch list
 
-- `external/` (logging, misc-helper, xnucxx) and the relocated instruction decoders are vendored or derived code. Check license headers before deleting or replacing anything in Phase 7.
+- `external/` (logging, xnucxx) and the relocated instruction decoders are vendored or derived code. Check license headers before deleting or replacing anything in Phase 7.
 
 ## Phase 1 findings
 

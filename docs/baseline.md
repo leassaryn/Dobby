@@ -127,7 +127,7 @@ Compatibility constraints:
 - `include/` – public API (KEEP).
 - `source/` – engine implementation (KEEP, to be split by responsibility in Phase 2).
 - `builtin-plugin/` – optional extensions (KEEP/REWORK per plugin).
-- `external/{logging,misc-helper,xnucxx}/` – vendored support; `xnucxx` is used across the
+- `external/{logging,xnucxx}/` – vendored support; `xnucxx` is used across the
   memory allocator, assemblers and CPU code (KEEP until Phase 7 review).
 - `scripts/` – build/test tooling (KEEP; rename to `tools/` only with CI updates).
 - `tests/` – regression suites (KEEP).

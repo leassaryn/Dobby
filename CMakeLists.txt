@@ -119,7 +119,6 @@ include_directories(
   ./external
   ./external/logging
   ./external/xnucxx
-  ./external/misc-helper
 
   src/plugins/symbol_resolver
 )
@@ -218,9 +217,6 @@ if(NearBranch)
     src/backend/routing/near_branch_trampoline/near_branch_trampoline.cc
     src/memory/near_memory_arena.cc)
 endif()
-
-add_subdirectory(external/misc-helper)
-get_target_property(misc_helper.SOURCE_FILE_LIST misc_helper SOURCES)
 
 # add logging library
 add_subdirectory(external/logging)
