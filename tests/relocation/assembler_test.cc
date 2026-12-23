@@ -1,5 +1,8 @@
+#include "dobby.h"
+#include "support/diagnostics.h"
 #include "support/dobby_internal.h"
 #include "architecture/assembler/assembler_arm64.h"
+#include "architecture/assembly_code_builder.h"
 #include "backend/code_allocator.h"
 #include <cstdio>
 #include <cstdlib>

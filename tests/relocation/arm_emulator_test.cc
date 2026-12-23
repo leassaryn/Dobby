@@ -1,6 +1,8 @@
+#include "support/diagnostics.h"
 #include "support/dobby_internal.h"
 #include "architecture/common/instruction_relocation.h"
 #include "architecture/common/instruction_plan.h"
+#include "architecture/common/relocation_policy.h"
 #include "memory/memory_arena.h"
 #include "memory/exec_memory/code_patch_tool.h"
 #include <capstone/capstone.h>
@@ -171,7 +173,13 @@ int main() {
       memcpy(source.p, f.words.data(), f.words.size() * 4);
       page.page_cursor = reinterpret_cast<uintptr_t>(dest.p);
       AssemblyCodeChunk origin{}, relocated{};
-      origin.init_region_range(reinterpret_cast<uintptr_t>(source.p) | f.thumb, f.displaced);
+      // The planner owns the span: an IT block is relocated whole even when
+      // it extends past the requested patch size.
+      dobby::RelocationPolicy policy;
+      policy.required_bytes = f.displaced;
+      const auto plan = f.thumb ? dobby::PlanThumb(source.p, 4096, policy) : dobby::PlanArm(source.p, 4096, policy);
+      Check(plan.status == dobby::PlanStatus::Ok, "plan");
+      origin.init_region_range(reinterpret_cast<uintptr_t>(source.p) | f.thumb, plan.span_bytes);
       DobbySetError(DOBBY_ERROR_NONE);
       GenRelocateCodeAndBranch(reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(source.p) | f.thumb), &origin,
                                &relocated, &allocator);

@@ -1,3 +1,5 @@
+#include "dobby.h"
+#include "support/diagnostics.h"
 #include "support/dobby_internal.h"
 #include "architecture/common/instruction_relocation.h"
 #include "backend/code_allocator.h"
