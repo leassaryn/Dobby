@@ -92,7 +92,7 @@ Destructors stay `noexcept` and never log through a path that can allocate.
 | M3 | `std::span`/`string_view`/`optional` across the runtime layer (ELF image, module import, process maps) | done in this change |
 | M4 | Assembler/encoder modernization: `constexpr` encoders, `enum class`, `std::array`, `std::to_underlying` | done in this change |
 | M5 | Toolchain hardening: curated warning set for the library, clang-tidy `modernize-*` with `compile_commands.json`, sanitizer CI job, visibility-hidden shared ABI, exception/RTTI audit | done in this change, except the sanitizer CI job |
-| M6 | Opportunistic C++26 behind feature-test macros once a second NDK version is validated | later |
+| M6 | Opportunistic C++26 behind feature-test macros once a second NDK version is validated | groundwork in this change; full adoption still gated on a second NDK |
 
 Each phase is a separate verified commit: both ABIs build (static and shared),
 the on-device suite matches the baseline, the host smoke test passes, module
@@ -196,3 +196,21 @@ clang-format.
   (`-fno-rtti`, no exception use in the library).
 - Still open: a sanitizer CI job (ASan/UBSan needs a device or emulator setup
   that this environment does not provide).
+
+## M6 details
+
+- `src/support/cpp26.h` is the only place that detects C++26. It uses
+  `__has_cpp_attribute`, never a compiler version, and every feature keeps a
+  C++23 fallback. The header must never be included from `include/dobby.h`.
+- `DOBBY_ASSUME(expr)` expands to `[[assume(expr)]]` when the toolchain
+  advertises it, to `__builtin_assume` on Clang without the attribute, and to
+  an evaluated no-op otherwise. It is used in `load_unaligned`/`store_unaligned`
+  for the span-size precondition they already require.
+- `expr` must be side-effect free: Clang rejects an assumption that may have
+  side effects (`-Wassume`), and even `bytes.size()` is rejected, so bind the
+  value to a local first.
+- Not adopted: pack indexing and `#embed` (no use case yet), and the C++26
+  library types (`std::inplace_vector`, `std::generator`, `std::stacktrace`)
+  are still missing from the NDK r30 libc++.
+- Full adoption remains gated on validating a second NDK version, as the plan
+  requires.
