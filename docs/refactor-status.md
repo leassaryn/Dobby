@@ -62,3 +62,4 @@ The graph is now acyclic at module granularity. `architecture` depends only on
 - The optional emulator test targets (`DOBBY_BUILD_RELOCATION_EMULATOR_TESTS`)
   were updated for the `CodeAllocator` signature but cannot be built here without
   capstone/unicorn and llvm-mc.
+- Supported targets and limitations are recorded in `docs/support-matrix.md`.
