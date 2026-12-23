@@ -47,6 +47,8 @@ decisions in `docs/adr/`, and the plan in `docs/roadmap.md`.
 | `NearMemoryArena` made independent of `MemoryArena` | `97c1449` |
 | Near-branch arithmetic audit and arena integration test | `9c8a1ee` |
 | Linker environment centralized and version-checked | `4671de1` |
+| Non-Android platform branches removed from the runtime | `60e1efa` |
+| Public header restricted to ARM and ARM64 | `6acc670` |
 
 Every step was verified with a Release/static build for both ABIs and the on-device
 suite compared with `docs/baseline.md` (no status changes). The host smoke test
