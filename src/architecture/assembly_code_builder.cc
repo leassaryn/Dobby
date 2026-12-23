@@ -1,4 +1,4 @@
-#include "memory/assembly_code_builder.h"
+#include "architecture/assembly_code_builder.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
 

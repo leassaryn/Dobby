@@ -1,6 +1,6 @@
 #include "support/platform_macro.h"
 #include "memory/memory_arena.h"
-#include "memory/assembly_code_builder.h"
+#include "architecture/assembly_code_builder.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
 #if defined(TARGET_ARCH_ARM)

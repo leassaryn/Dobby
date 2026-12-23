@@ -2,7 +2,7 @@
 #define INTERCEPT_ROUTING_H
 
 #include "core/interceptor.h"
-#include "memory/assembly_code_builder.h"
+#include "architecture/assembly_code_builder.h"
 #include "architecture/common/instruction_relocation.h"
 #include "backend/trampoline/Trampoline/trampoline.h"
 #include "core/hook_types.h"

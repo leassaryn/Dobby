@@ -139,7 +139,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   # memory kit
   src/architecture/code_buffer/code_buffer_base.cc
   src/architecture/code_buffer/code_buffer_${arch1}.cc
-  src/memory/assembly_code_builder.cc
+  src/architecture/assembly_code_builder.cc
   src/memory/memory_arena.cc
 
   # instruction relocation
@@ -473,7 +473,7 @@ if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
   add_executable(dobby_relocation_arm_test tests/relocation/arm_emulator_test.cc
     src/core/dobby_error.cpp src/runtime/PluginSupport/diagnostics.cpp src/architecture/cpu_register.cc
     src/architecture/assembler/assembler.cc src/architecture/assembler/assembler_arm.cc
-    src/architecture/codegen/codegen_arm.cc src/memory/assembly_code_builder.cc
+    src/architecture/codegen/codegen_arm.cc src/architecture/assembly_code_builder.cc
     src/memory/memory_arena.cc src/architecture/code_buffer/code_buffer_base.cc
     src/architecture/code_buffer/code_buffer_arm.cc
     src/architecture/arm/arm_instruction_relocation.cc

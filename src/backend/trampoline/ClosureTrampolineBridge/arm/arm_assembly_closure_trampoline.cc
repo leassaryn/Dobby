@@ -1,5 +1,5 @@
 #include "support/platform_macro.h"
-#include "memory/assembly_code_builder.h"
+#include "architecture/assembly_code_builder.h"
 #if defined(TARGET_ARCH_ARM)
 
 #include "support/dobby_internal.h"
