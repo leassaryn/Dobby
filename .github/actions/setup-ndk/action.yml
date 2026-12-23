@@ -1,0 +1,21 @@
+name: Set up Android NDK
+description: Install the pinned Android NDK and expose its path.
+
+inputs:
+  ndk-version:
+    description: NDK release to install.
+    required: false
+    default: r29
+
+outputs:
+  ndk-path:
+    description: Absolute path of the installed NDK.
+    value: ${{ steps.ndk.outputs.ndk-path }}
+
+runs:
+  using: composite
+  steps:
+    - id: ndk
+      uses: nttld/setup-ndk@v1
+      with:
+        ndk-version: ${{ inputs.ndk-version }}

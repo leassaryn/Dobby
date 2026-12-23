@@ -7,9 +7,14 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -18,10 +23,8 @@ jobs:
         library: [static, shared]
     steps:
       - uses: actions/checkout@v4
-      - uses: nttld/setup-ndk@v1
+      - uses: ./.github/actions/setup-ndk
         id: ndk
-        with:
-          ndk-version: r29
       - name: Build and package
         run: >-
           python3 scripts/build-android.py
@@ -36,6 +39,7 @@ jobs:
 
   collect:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build
     steps:
       - uses: actions/download-artifact@v4
