@@ -135,6 +135,13 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
   TurboAssembler turbo_assembler_(nullptr);
 #define _ turbo_assembler_.
 
+  // The relocated prologue is handed to the caller as the `original` function
+  // pointer, so it is always entered through an indirect branch and needs its
+  // own BTI landing pad. The target's entry point keeps its landing pad (the
+  // patch starts after an explicit BTI, or replaces a PAC instruction with
+  // one), but the relocated block starts after it: re-emit it here.
+  _ bti();
+
   uint64_t curr_orig_pc = origin->raw_instruction_start();
 
   // Resolve internal branches only after all instruction offsets and the final

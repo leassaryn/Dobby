@@ -371,6 +371,11 @@ public:
     Emit(0xD503201F);
   }
 
+  // Branch target identification landing pad for calls (BTI c).
+  void bti() {
+    Emit(0xD503245F);
+  }
+
   void brk(int code) {
     if (!CheckEncoding(code >= 0 && code <= 65535))
       return;

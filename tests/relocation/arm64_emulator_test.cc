@@ -31,6 +31,11 @@ constexpr uint32_t kRet = 0xd65f03c0;
 constexpr uint32_t kNop = 0xd503201f;
 constexpr uint32_t kTrap = 0xd4200000;
 
+// BTI c/j/jc and the implicit PAC landing pads (PACIASP/PACIBSP).
+bool IsLandingPad(uint32_t word) {
+  return word == 0xd503245f || word == 0xd503249f || word == 0xd50324df || word == 0xd503233f || word == 0xd503237f;
+}
+
 void Require(bool value, const std::string &message) {
   if (!value)
     throw std::runtime_error(message);
@@ -166,8 +171,14 @@ State Run(const Decoder &decoder, const Mapping &source, const AssemblyCodeChunk
     // to the original prologue cannot pass a semantic comparison unnoticed.
     for (size_t i = 0; i < fixture.displaced; i += 4)
       Check(uc_mem_write(raw, source.address() + i, &kTrap, sizeof(kTrap)));
-    if (mutate)
-      Check(uc_mem_write(raw, reinterpret_cast<uintptr_t>(relocated.address), &kNop, sizeof(kNop)));
+    if (mutate) {
+      // The relocated block starts with a landing pad, which is a NOP for
+      // Unicorn: mutate the first instruction that actually has an effect.
+      uint32_t first = 0;
+      Check(uc_mem_read(raw, reinterpret_cast<uintptr_t>(relocated.address), &first, sizeof(first)));
+      const size_t offset = IsLandingPad(first) ? sizeof(first) : 0;
+      Check(uc_mem_write(raw, reinterpret_cast<uintptr_t>(relocated.address) + offset, &kNop, sizeof(kNop)));
+    }
   }
   for (unsigned i = 0; i < state.x.size(); ++i)
     Check(uc_reg_write(raw, X(i), &state.x[i]));
@@ -350,6 +361,11 @@ int main(int argc, char **argv) {
       GenRelocateCodeAndBranch(source.data, &origin, &relocated, &MemoryCodeAllocator::Shared());
       Require(relocated.address && relocated.length,
               std::string(fixture.name) + ": " + DobbyGetErrorMessage(DobbyGetLastError()));
+      // The relocated block is returned as the `original` pointer and is
+      // called indirectly, so it must be a valid BTI target.
+      uint32_t relocated_first = 0;
+      std::memcpy(&relocated_first, relocated.address, sizeof(relocated_first));
+      Require(IsLandingPad(relocated_first), std::string(fixture.name) + ": relocated block has no landing pad");
 #ifdef DOBBY_EMULATOR_FAR
       const auto distance =
           static_cast<int64_t>(reinterpret_cast<uintptr_t>(relocated.address)) - static_cast<int64_t>(source.address());
