@@ -2,7 +2,7 @@
 #include "architecture/common/instruction_relocation.h"
 #include "architecture/common/instruction_plan.h"
 #include "memory/memory_arena.h"
-#include "memory/platform_interface/ExecMemory/code_patch_tool.h"
+#include "memory/exec_memory/code_patch_tool.h"
 #include <capstone/capstone.h>
 #include <unicorn/unicorn.h>
 #include <array>

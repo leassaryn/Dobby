@@ -1,7 +1,7 @@
 #include "runtime/elf_image.h"
 
 #include "dobby.h"
-#include "runtime/PluginSupport/packed_relocations.h"
+#include "runtime/plugin_support/packed_relocations.h"
 
 #include <algorithm>
 #include <cstring>

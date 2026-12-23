@@ -2,7 +2,7 @@
 #include "support/diagnostics.h"
 #include "core/interceptor.h"
 #include "core/hook_lifecycle.h"
-#include "runtime/PluginSupport/packed_relocations.h"
+#include "runtime/plugin_support/packed_relocations.h"
 #include "runtime/elf_image.h"
 #include <dlfcn.h>
 #include <link.h>

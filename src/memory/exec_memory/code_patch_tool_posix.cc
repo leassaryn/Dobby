@@ -1,6 +1,6 @@
 
 #include "support/dobby_internal.h"
-#include "memory/platform_interface/ExecMemory/clear_cache_tool.h"
+#include "memory/exec_memory/clear_cache_tool.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
 

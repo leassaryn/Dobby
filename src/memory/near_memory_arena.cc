@@ -1,6 +1,6 @@
 #include "memory/near_memory_arena.h"
 #include "dobby.h"
-#include "platform/android/UnifiedInterface/platform.h"
+#include "platform/android/posix/platform.h"
 
 #include "support/dobby_internal.h"
 

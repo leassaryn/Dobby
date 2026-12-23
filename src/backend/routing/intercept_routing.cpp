@@ -2,7 +2,7 @@
 #include "backend/code_allocator.h"
 
 #include "backend/routing/intercept_routing.h"
-#include "backend/routing/RoutingPlugin/routing_plugin.h"
+#include "backend/routing/routing_plugin/routing_plugin.h"
 #include "core/hook_lifecycle.h"
 #include "architecture/common/relocation_policy.h"
 

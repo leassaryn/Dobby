@@ -2,7 +2,7 @@
 
 #include "memory/memory_arena.h"
 #include "memory/near_memory_arena.h"
-#include "memory/platform_interface/ExecMemory/code_patch_tool.h"
+#include "memory/exec_memory/code_patch_tool.h"
 
 MemoryCodeAllocator &MemoryCodeAllocator::Shared() {
   static MemoryCodeAllocator allocator;
