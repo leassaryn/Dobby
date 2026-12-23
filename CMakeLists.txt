@@ -173,6 +173,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   # main
   src/api/modern_api.cpp
   src/core/target_analysis.cpp
+  src/runtime/elf_image.cc
   src/runtime/module_import.cpp
   src/runtime/PluginSupport/diagnostics.cpp
   src/runtime/PluginSupport/deferred_hooks.cpp
@@ -407,6 +408,9 @@ if(DOBBY_BUILD_TESTS)
   add_executable(dobby_instruction_plan_test tests/relocation/instruction_plan_test.cc)
   target_link_libraries(dobby_instruction_plan_test PRIVATE dobby)
   add_test(NAME dobby_instruction_plan COMMAND dobby_instruction_plan_test)
+  add_executable(dobby_elf_image_test tests/elf_image_test.cc)
+  target_link_libraries(dobby_elf_image_test PRIVATE dobby)
+  add_test(NAME dobby_elf_image COMMAND dobby_elf_image_test)
   set_tests_properties(dobby_api_compatibility dobby_public_api_c dobby_relocation_policy PROPERTIES TIMEOUT 60)
   if(Plugin.LinkerLoadCallback)
     add_executable(dobby_linker_callback_test tests/linker_callback_test.cc)

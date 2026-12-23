@@ -3,6 +3,7 @@
 #include "core/interceptor.h"
 #include "core/hook_lifecycle.h"
 #include "runtime/PluginSupport/packed_relocations.h"
+#include "runtime/elf_image.h"
 #include <dlfcn.h>
 #include <link.h>
 #include <elf.h>
@@ -25,25 +26,14 @@ struct Module {
     if (pin)
       dlclose(pin);
   }
+  ElfImage View() const {
+    return ElfImage{base, headers.data(), headers.size()};
+  }
   bool Contains(uintptr_t address, size_t length) const {
-    if (length > UINTPTR_MAX - address)
-      return false;
-    for (const auto &h : headers) {
-      if (h.p_type != PT_LOAD || !(h.p_flags & PF_R) || h.p_vaddr > UINTPTR_MAX - base)
-        continue;
-      const uintptr_t start = base + h.p_vaddr;
-      if (h.p_memsz > UINTPTR_MAX - start)
-        continue;
-      if (address >= start && address + length <= start + h.p_memsz)
-        return true;
-    }
-    return false;
+    return View().Contains(address, length);
   }
   uintptr_t Pointer(uintptr_t offset, size_t length) const {
-    if (offset <= UINTPTR_MAX - base && Contains(base + offset, length))
-      return base + offset;
-    // Some native-development ELF loaders relocate DT_* pointers in place.
-    return Contains(offset, length) ? offset : 0;
+    return View().Pointer(offset, length);
   }
 };
 struct Search {
@@ -121,309 +111,14 @@ auto &Imports() {
   return values;
 }
 
-// RELR (DT_RELR) encodes only relative relocations, so it can never name an
-// import slot. It is still walked and validated: a table that points outside
-// the module is malformed and must be rejected rather than silently ignored.
-bool ValidateRelr(const Module &module, uintptr_t address, size_t size, size_t entry_size) {
-  if (!size)
-    return true;
-  if (entry_size != sizeof(ElfW(Addr)) || size % entry_size)
-    return false;
-  const uintptr_t table = module.Pointer(address, size);
-  if (!table)
-    return false;
-  const auto *entries = reinterpret_cast<const ElfW(Addr) *>(table);
-  const size_t count = size / entry_size;
-  uintptr_t where = 0;
-  bool started = false;
-  for (size_t i = 0; i < count; ++i) {
-    const ElfW(Addr) entry = entries[i];
-    if ((entry & 1) == 0) {
-      where = entry;
-      started = true;
-      if (where > UINTPTR_MAX - module.base || !module.Contains(module.base + where, sizeof(void *)))
-        return false;
-      where += sizeof(void *);
-    } else {
-      // A bitmap entry can only follow an address entry.
-      if (!started)
-        return false;
-      for (unsigned bit = 1; bit < 8 * sizeof(ElfW(Addr)); ++bit) {
-        if (!(entry & (ElfW(Addr){1} << bit)))
-          continue;
-        const uintptr_t offset = where - sizeof(void *) + bit * sizeof(void *);
-        if (offset > UINTPTR_MAX - module.base || !module.Contains(module.base + offset, sizeof(void *)))
-          return false;
-      }
-      where += (8 * sizeof(ElfW(Addr)) - 1) * sizeof(void *);
-    }
-  }
-  return true;
-}
 uint64_t next_module = 1, next_import = 1;
 
 bool Slots(const Module &module, const char *name, const char *version, uint32_t flags, std::vector<Slot> &slots) {
-  const ElfW(Dyn) *dynamic = nullptr;
-  size_t count = 0;
-  for (const auto &h : module.headers) {
-    if (h.p_type == PT_DYNAMIC) {
-      const auto address = module.Pointer(h.p_vaddr, h.p_memsz);
-      if (!address)
-        return false;
-      dynamic = reinterpret_cast<const ElfW(Dyn) *>(address);
-      count = h.p_memsz / sizeof(*dynamic);
-      break;
-    }
-  }
-  if (!dynamic)
+  std::vector<ElfImportSlot> found;
+  if (!ElfFindImportSlots(module.View(), name, version, flags, found))
     return false;
-  uintptr_t strings = 0, symbols = 0, relocations = 0;
-  size_t string_size = 0, relocation_size = 0, symbol_size = 0;
-  ElfW(Sxword) kind = 0;
-  uintptr_t rel = 0, rela = 0, versym = 0, verneed = 0;
-  size_t rel_size = 0, rela_size = 0, verneed_count = 0;
-  uintptr_t packed_rel = 0, packed_rela = 0, relr = 0;
-  size_t packed_rel_size = 0, packed_rela_size = 0, relr_size = 0;
-  size_t relr_entry = sizeof(ElfW(Addr));
-  size_t relent = sizeof(ElfW(Rel)), relaent = sizeof(ElfW(Rela));
-  bool terminated = false;
-  for (size_t i = 0; i < count; ++i) {
-    const auto &d = dynamic[i];
-    if (d.d_tag == DT_NULL) {
-      terminated = true;
-      break;
-    }
-    switch (d.d_tag) {
-    case 0x6000000f: // DT_ANDROID_REL
-      packed_rel = d.d_un.d_ptr;
-      break;
-    case 0x60000010: // DT_ANDROID_RELSZ
-      packed_rel_size = d.d_un.d_val;
-      break;
-    case 0x60000011: // DT_ANDROID_RELA
-      packed_rela = d.d_un.d_ptr;
-      break;
-    case 0x60000012: // DT_ANDROID_RELASZ
-      packed_rela_size = d.d_un.d_val;
-      break;
-    case 36:         // DT_RELR
-    case 0x6fffe000: // DT_ANDROID_RELR (used by older Android linkers)
-      relr = d.d_un.d_ptr;
-      break;
-    case 35:         // DT_RELRSZ
-    case 0x6fffe001: // DT_ANDROID_RELRSZ
-      relr_size = d.d_un.d_val;
-      break;
-    case 37:         // DT_RELRENT
-    case 0x6fffe003: // DT_ANDROID_RELRENT
-      relr_entry = d.d_un.d_val;
-      break;
-    case DT_REL:
-      rel = d.d_un.d_ptr;
-      break;
-    case DT_RELSZ:
-      rel_size = d.d_un.d_val;
-      break;
-    case DT_RELENT:
-      relent = d.d_un.d_val;
-      break;
-    case DT_RELA:
-      rela = d.d_un.d_ptr;
-      break;
-    case DT_RELASZ:
-      rela_size = d.d_un.d_val;
-      break;
-    case DT_RELAENT:
-      relaent = d.d_un.d_val;
-      break;
-    case DT_VERSYM:
-      versym = d.d_un.d_ptr;
-      break;
-    case DT_VERNEED:
-      verneed = d.d_un.d_ptr;
-      break;
-    case DT_VERNEEDNUM:
-      verneed_count = d.d_un.d_val;
-      break;
-    case DT_STRTAB:
-      strings = d.d_un.d_ptr;
-      break;
-    case DT_STRSZ:
-      string_size = d.d_un.d_val;
-      break;
-    case DT_SYMTAB:
-      symbols = d.d_un.d_ptr;
-      break;
-    case DT_SYMENT:
-      symbol_size = d.d_un.d_val;
-      break;
-    case DT_JMPREL:
-      relocations = d.d_un.d_ptr;
-      break;
-    case DT_PLTRELSZ:
-      relocation_size = d.d_un.d_val;
-      break;
-    case DT_PLTREL:
-      kind = d.d_un.d_val;
-      break;
-    }
-  }
-  if (!terminated || symbol_size != sizeof(ElfW(Sym)))
-    return false;
-  strings = module.Pointer(strings, string_size);
-  symbols = module.Pointer(symbols, sizeof(ElfW(Sym)));
-  if (!strings || !symbols || !string_size)
-    return false;
-  std::unordered_map<uint16_t, std::string> versions;
-  if (versym) {
-    versym = module.Pointer(versym, sizeof(ElfW(Half)));
-    if (!versym)
-      return false;
-  }
-  if (verneed_count) {
-    if (verneed_count > 65535)
-      return false;
-    uintptr_t need = module.Pointer(verneed, sizeof(ElfW(Verneed)));
-    for (size_t n = 0; n < verneed_count; ++n) {
-      if (!module.Contains(need, sizeof(ElfW(Verneed))))
-        return false;
-      const auto &v = *reinterpret_cast<const ElfW(Verneed) *>(need);
-      if (v.vn_version != 1 || v.vn_aux > UINTPTR_MAX - need)
-        return false;
-      uintptr_t aux = need + v.vn_aux;
-      for (size_t k = 0; k < v.vn_cnt; ++k) {
-        if (!module.Contains(aux, sizeof(ElfW(Vernaux))))
-          return false;
-        const auto &a = *reinterpret_cast<const ElfW(Vernaux) *>(aux);
-        if (a.vna_name >= string_size)
-          return false;
-        const char *name = reinterpret_cast<const char *>(strings + a.vna_name);
-        if (!memchr(name, 0, string_size - a.vna_name))
-          return false;
-        versions[a.vna_other & 0x7fff] = name;
-        if (k + 1 < v.vn_cnt && (!a.vna_next || a.vna_next > UINTPTR_MAX - aux))
-          return false;
-        aux += a.vna_next;
-      }
-      if (n + 1 < verneed_count && (!v.vn_next || v.vn_next > UINTPTR_MAX - need))
-        return false;
-      need += v.vn_next;
-    }
-  }
-  struct Table {
-    uintptr_t address;
-    size_t size;
-    bool rela;
-    bool plt;
-  };
-  std::vector<Table> tables;
-  if ((flags & DOBBY_IMPORT_PLT) && relocation_size) {
-    if (kind != DT_REL && kind != DT_RELA)
-      return false;
-    tables.push_back({relocations, relocation_size, kind == DT_RELA, true});
-  }
-  if (flags & DOBBY_IMPORT_GLOB_DAT) {
-    if (rel_size) {
-      if (relent != sizeof(ElfW(Rel)))
-        return false;
-      tables.push_back({rel, rel_size, false, false});
-    }
-    if (rela_size) {
-      if (relaent != sizeof(ElfW(Rela)))
-        return false;
-      tables.push_back({rela, rela_size, true, false});
-    }
-  }
-  auto accept = [&](uint64_t offset, uint64_t info, bool plt) -> bool {
-#if __SIZEOF_POINTER__ == 8
-    const size_t symbol_index = ELF64_R_SYM(info);
-    const auto type = ELF64_R_TYPE(info);
-#else
-    const size_t symbol_index = ELF32_R_SYM(info);
-    const auto type = ELF32_R_TYPE(info);
-#endif
-#if defined(__aarch64__)
-    constexpr auto jump_slot = R_AARCH64_JUMP_SLOT, glob_dat = R_AARCH64_GLOB_DAT;
-#elif defined(__arm__)
-    constexpr auto jump_slot = R_ARM_JUMP_SLOT, glob_dat = R_ARM_GLOB_DAT;
-#else
-#error "Dobby supports only ARM and ARM64"
-#endif
-    if (type != (plt ? jump_slot : glob_dat))
-      return true;
-    if (symbol_index > (UINTPTR_MAX - symbols) / sizeof(ElfW(Sym)))
-      return false;
-    const uintptr_t address = symbols + symbol_index * sizeof(ElfW(Sym));
-    if (!module.Contains(address, sizeof(ElfW(Sym))))
-      return false;
-    const auto &symbol = *reinterpret_cast<const ElfW(Sym) *>(address);
-    if (symbol.st_name >= string_size)
-      return false;
-    const char *symbol_name = reinterpret_cast<const char *>(strings + symbol.st_name);
-    if (!memchr(symbol_name, 0, string_size - symbol.st_name))
-      return false;
-    if (strcmp(name, symbol_name))
-      return true;
-    uint16_t version_index = 0;
-    if (versym) {
-      if (symbol_index > (UINTPTR_MAX - versym) / sizeof(ElfW(Half)))
-        return false;
-      const auto vaddr = versym + symbol_index * sizeof(ElfW(Half));
-      if (!module.Contains(vaddr, sizeof(ElfW(Half))))
-        return false;
-      version_index = *reinterpret_cast<const ElfW(Half) *>(vaddr) & 0x7fff;
-    }
-    if (version) {
-      const auto v = versions.find(version_index);
-      if (v == versions.end() || v->second != version)
-        return true;
-    }
-    if (offset > UINTPTR_MAX - module.base)
-      return false;
-    auto *slot = reinterpret_cast<void **>(module.base + offset);
-    if (reinterpret_cast<uintptr_t>(slot) % alignof(void *) ||
-        !module.Contains(reinterpret_cast<uintptr_t>(slot), sizeof(void *)))
-      return false;
-    if (std::any_of(slots.begin(), slots.end(), [&](const Slot &s) { return s.address == slot; }))
-      return true;
-    slots.push_back({slot, __atomic_load_n(slot, __ATOMIC_ACQUIRE), false, static_cast<uint32_t>(type), version_index});
-    return true;
-  };
-  for (auto table : tables) {
-    const size_t stride = table.rela ? sizeof(ElfW(Rela)) : sizeof(ElfW(Rel));
-    relocations = module.Pointer(table.address, table.size);
-    if (!relocations || table.size % stride)
-      return false;
-    for (size_t i = 0; i < table.size / stride; ++i) {
-      ElfW(Addr) offset;
-      ElfW(Xword) info;
-      if (table.rela) {
-        auto &r = reinterpret_cast<const ElfW(Rela) *>(relocations)[i];
-        offset = r.r_offset;
-        info = r.r_info;
-      } else {
-        auto &r = reinterpret_cast<const ElfW(Rel) *>(relocations)[i];
-        offset = r.r_offset;
-        info = r.r_info;
-      }
-      if (!accept(offset, info, table.plt))
-        return false;
-    }
-  }
-  if (!ValidateRelr(module, relr, relr_size, relr_entry))
-    return false;
-  if (flags & DOBBY_IMPORT_GLOB_DAT) {
-    for (const auto &table :
-         {Table{packed_rel, packed_rel_size, false, false}, Table{packed_rela, packed_rela_size, true, false}}) {
-      if (!table.size)
-        continue;
-      const auto address = module.Pointer(table.address, table.size);
-      if (!address ||
-          !dobby::VisitPacked(reinterpret_cast<const void *>(address), table.size, table.rela, sizeof(void *) * 8,
-                              [&](uint64_t offset, uint64_t info, int64_t) { return accept(offset, info, false); }))
-        return false;
-    }
-  }
+  for (const auto &slot : found)
+    slots.push_back({slot.address, slot.original, false, slot.type, slot.version});
   return true;
 }
 
@@ -524,31 +219,7 @@ PUBLIC int DobbyReleaseModule(DobbyModuleHandle handle) {
 }
 namespace {
 bool BuildId(const Module &module, std::vector<uint8_t> &id) {
-  for (const auto &header : module.headers) {
-    if (header.p_type != PT_NOTE)
-      continue;
-    const auto start = module.Pointer(header.p_vaddr, header.p_memsz);
-    if (!start)
-      continue;
-    size_t cursor = 0;
-    while (header.p_memsz - cursor >= sizeof(ElfW(Nhdr))) {
-      ElfW(Nhdr) note;
-      memcpy(&note, reinterpret_cast<void *>(start + cursor), sizeof(note));
-      cursor += sizeof(note);
-      const uint64_t name_size = (uint64_t(note.n_namesz) + 3) & ~uint64_t{3};
-      const uint64_t desc_size = (uint64_t(note.n_descsz) + 3) & ~uint64_t{3};
-      if (name_size > header.p_memsz - cursor || desc_size > header.p_memsz - cursor - name_size)
-        return false;
-      if (note.n_type == NT_GNU_BUILD_ID && note.n_namesz == 4 && note.n_descsz && note.n_descsz <= 64 &&
-          !memcmp(reinterpret_cast<void *>(start + cursor), "GNU", 4)) {
-        const auto *bytes = reinterpret_cast<const uint8_t *>(start + cursor + name_size);
-        id.assign(bytes, bytes + note.n_descsz);
-        return true;
-      }
-      cursor += name_size + desc_size;
-    }
-  }
-  return false;
+  return ElfReadBuildId(module.View(), id);
 }
 } // namespace
 PUBLIC int DobbyGetModuleBuildId(DobbyModuleHandle handle, uint8_t *bytes, size_t capacity, size_t *size) {
