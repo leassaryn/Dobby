@@ -2,7 +2,7 @@
 #include "support/diagnostics.h"
 #include "architecture/common/instruction_plan.h"
 #include "architecture/common/relocation_policy.h"
-#include "runtime/PlatformUtil/process_runtime_utility.h"
+#include "platform/android/process_runtime_utility.h"
 #include <algorithm>
 
 PUBLIC int DobbyAnalyzeTarget(void *target, void *replacement, const DobbyHookOptions *options,

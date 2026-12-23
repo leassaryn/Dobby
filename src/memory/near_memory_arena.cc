@@ -4,7 +4,7 @@
 
 #include "support/dobby_internal.h"
 
-#include "runtime/PlatformUtil/process_runtime_utility.h"
+#include "platform/android/process_runtime_utility.h"
 
 #include <iostream>
 #include <vector>

@@ -1,4 +1,4 @@
-#include "runtime/PlatformUtil/process_runtime_utility.h"
+#include "platform/android/process_runtime_utility.h"
 
 #include <elf.h>
 #include <dlfcn.h>

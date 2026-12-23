@@ -161,7 +161,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   src/backend/routing/RoutingPlugin/routing_plugin.cc
 
   # platform util
-  src/runtime/PlatformUtil/${platform2}/process_runtime_utility.cc
+  src/platform/android/process_runtime_utility.cc
 
   # user mode - platform interface
   src/platform/android/UnifiedInterface/platform_${platform1}.cc
@@ -482,7 +482,7 @@ if(DOBBY_BUILD_RELOCATION_EMULATOR_TESTS)
     src/memory/memory_arena.cc src/architecture/code_buffer/code_buffer_base.cc
     src/architecture/code_buffer/code_buffer_arm.cc
     src/architecture/arm/arm_instruction_relocation.cc
-    src/runtime/PlatformUtil/Linux/process_runtime_utility.cc
+    src/platform/android/process_runtime_utility.cc
     src/platform/android/UnifiedInterface/platform_posix.cc
     src/memory/exec_memory/code_patch_tool_posix.cc src/memory/exec_memory/clear_cache_tool_all.c
     ${logging.SOURCE_FILE_LIST} ${xnucxx.SOURCE_FILE_LIST})

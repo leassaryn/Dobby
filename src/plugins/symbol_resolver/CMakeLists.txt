@@ -8,7 +8,7 @@ if(SYSTEM.Linux OR SYSTEM.Android)
   set(SOURCE_FILE_LIST ${SOURCE_FILE_LIST}
     ${CMAKE_CURRENT_SOURCE_DIR}/elf/dobby_symbol_resolver.cc
 
-    ${DOBBY_DIR}/src/runtime/PlatformUtil/Linux/process_runtime_utility.cc
+    ${DOBBY_DIR}/src/platform/android/process_runtime_utility.cc
     )
 endif()
 
