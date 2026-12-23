@@ -318,6 +318,12 @@ Owned by `runtime`, with Android specifics in `platform/android`.
 - **Linker observation**: image-load callbacks (`DobbyRegisterImageLoadCallback`) are delivered
   through `dl_iterate_phdr` / linker callbacks without writing to guessed `soinfo` layouts.
   Monitoring starts lazily and stops only with an empty callback list.
+- **Linker environment** (`runtime/linker_environment`): one cached description of the
+  platform's linker, derived from `ro.build.version.sdk`: the path (`/apex` runtime linker from
+  Android 10 when present, otherwise `/system/bin`) and whether it is the APEX copy. Private
+  `__dl__*` symbol names are tied to the bionic version; each call site resolves its own name
+  and reports `DOBBY_ERROR_UNSUPPORTED_FORMAT` instead of assuming a layout. `__loader_*`
+  entry points are the stable contract and are what the environment test verifies.
 - **Android integration policy**: no direct `soinfo` field access for namespace bypass. The
   bionic-linker-restriction plugin is optional (OFF by default), and namespace bypass is an
   explicit opt-in (`DobbySetLinkerNamespaceBypass`) with documented limits. Process maps come
