@@ -1,6 +1,7 @@
 #ifndef INSTRUCTION_RELOCATION_ARM_H
 #define INSTRUCTION_RELOCATION_ARM_H
 
+#include "architecture/code_allocator.h"
 #include "support/dobby_internal.h"
 
 #include "architecture/arm/constants_arm.h"
@@ -352,7 +353,8 @@ private:
 };
 
 #if 0
-void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated);
+void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated,
+                              CodeAllocator *allocator);
 #endif
 
 } // namespace arm

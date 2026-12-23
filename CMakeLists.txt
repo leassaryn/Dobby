@@ -146,6 +146,7 @@ set(dobby.SOURCE_FILE_LIST ${dobby.SOURCE_FILE_LIST}
   src/architecture/${arch1}/${arch1}_instruction_relocation.cc
 
   # intercept routing
+  src/backend/code_allocator.cc
   src/backend/routing/intercept_routing.cpp
 
   # intercept routing trampoline

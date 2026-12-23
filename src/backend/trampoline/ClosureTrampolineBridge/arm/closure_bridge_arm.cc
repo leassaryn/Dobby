@@ -1,4 +1,5 @@
 #include "support/platform_macro.h"
+#include "backend/code_allocator.h"
 #include "architecture/assembly_code_builder.h"
 #if defined(TARGET_ARCH_ARM)
 
@@ -84,7 +85,7 @@ void *get_closure_bridge() {
   // auto switch A32 & T32 with `least significant bit`, refer `docs/A32_T32_states_switch.md`
   _ mov(pc, Operand(r12));
 
-  AssemblyCodeChunk *code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_);
+  AssemblyCodeChunk *code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_, &MemoryCodeAllocator::Shared());
   if (!code)
     return nullptr;
   closure_bridge = (void *)code->raw_instruction_start();

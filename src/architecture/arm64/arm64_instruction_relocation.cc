@@ -11,7 +11,7 @@
 #include <memory>
 #include <vector>
 #include "architecture/common/instruction_plan.h"
-#include "memory/near_memory_arena.h"
+#include "architecture/code_allocator.h"
 
 #include "architecture/arm64/registers_arm64.h"
 #include "architecture/assembler/assembler_arm64.h"
@@ -129,7 +129,8 @@ static inline int decode_rd(uint32_t instr) {
 #define debug_nop()
 #endif
 
-void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated) {
+void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated,
+                              CodeAllocator *allocator) {
   TurboAssembler turbo_assembler_(0);
 #define _ turbo_assembler_.
 
@@ -378,13 +379,9 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
 
   // Patch literal targets in the staging buffer before publishing any code.
   CodeBufferBase *code_buffer = turbo_assembler_.GetCodeBuffer();
-  std::unique_ptr<AssemblyCodeChunk> code;
-#ifdef DOBBY_HAS_NEAR_BRANCH
-  code.reset(NearMemoryArena::AllocateCodeChunk(origin_start, size_t{1} << 27, code_buffer->getSize()));
-#endif
+  std::unique_ptr<AssemblyCodeChunk> code(
+      allocator->Allocate(origin_start, size_t{1} << 27, code_buffer->getSize()));
   if (!code)
-    code.reset(MemoryArena::AllocateCodeChunk(code_buffer->getSize()));
-  if (code == nullptr)
     return;
   for (const auto &literal : literal_copies) {
     TurboAssembler address_encoder(nullptr);
@@ -424,8 +421,7 @@ void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyC
     DobbySetError(DOBBY_ERROR_NEAR_ALLOCATION_FAILED);
     return;
   }
-  if (CodePatch(code->address, static_cast<uint8_t *>(code_buffer->getRawBuffer()), code_buffer->getSize()) !=
-      kMemoryOperationSuccess)
+  if (!allocator->Write(code.get(), code_buffer->getRawBuffer(), code_buffer->getSize()))
     return;
   relocated->re_init_region_range(code->raw_instruction_start(), code_buffer->getSize());
 }

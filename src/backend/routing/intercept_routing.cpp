@@ -1,4 +1,5 @@
 #include "support/dobby_internal.h"
+#include "backend/code_allocator.h"
 
 #include "backend/routing/intercept_routing.h"
 #include "backend/routing/RoutingPlugin/routing_plugin.h"
@@ -94,7 +95,7 @@ bool InterceptRouting::GenerateRelocatedCode(int tramp_size) {
   void *relocate_buffer = NULL;
   relocate_buffer = entry_->patch_address;
 
-  GenRelocateCodeAndBranch(relocate_buffer, origin, relocated);
+  GenRelocateCodeAndBranch(relocate_buffer, origin, relocated, &MemoryCodeAllocator::Shared());
   if (relocated->raw_instruction_start() == 0) {
     if (DobbyGetLastError() == DOBBY_ERROR_NONE)
       DobbySetError(DOBBY_ERROR_RELOCATION_FAILED);

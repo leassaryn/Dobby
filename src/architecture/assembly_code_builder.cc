@@ -3,7 +3,6 @@
 #include "support/diagnostics.h"
 
 #include "support/dobby_internal.h"
-#include "memory/platform_interface/ExecMemory/code_patch_tool.h"
 
 AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromAddress(addr_t address, int size) {
   AssemblyCodeChunk *result = NULL;
@@ -12,7 +11,7 @@ AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromAddress(addr_t address, int 
   return result;
 }
 
-AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase *assembler) {
+AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase *assembler, CodeAllocator *allocator) {
   if (!assembler->valid()) {
     DobbySetError(DOBBY_ERROR_INVALID_ENCODING);
     return nullptr;
@@ -35,7 +34,7 @@ AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase
     }
 
     // assembler without specific memory address
-    result = MemoryArena::AllocateCodeChunk(buffer_size);
+    result = allocator->Allocate(0, 0, buffer_size);
     if (result == NULL)
       return NULL;
 
@@ -47,7 +46,7 @@ AssemblyCodeChunk *AssemblyCodeBuilder::FinalizeFromTurboAssembler(AssemblerBase
 
   // Realize(Relocate) the buffer_code to the executable_memory_address, remove the ExternalLabels, etc, the pc-relative
   // instructions
-  if (CodePatch(realized_address, (uint8_t *)buffer->getRawBuffer(), buffer->getSize()) != kMemoryOperationSuccess) {
+  if (!allocator->Write(result, buffer->getRawBuffer(), buffer->getSize())) {
     delete result;
     return nullptr;
   }

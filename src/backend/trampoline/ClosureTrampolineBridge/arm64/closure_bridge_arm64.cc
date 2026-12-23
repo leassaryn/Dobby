@@ -1,4 +1,5 @@
 #include "support/platform_macro.h"
+#include "backend/code_allocator.h"
 #include "architecture/assembly_code_builder.h"
 #include "dobby.h"
 #if defined(TARGET_ARCH_ARM64)
@@ -154,7 +155,7 @@ void *get_closure_bridge() {
   // return to closure trampoline, but TMP_REG_0, had been modified with next hop address
   _ ret(); // AKA br x30
 
-  AssemblyCodeChunk *code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_);
+  AssemblyCodeChunk *code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(&turbo_assembler_, &MemoryCodeAllocator::Shared());
   if (!code)
     return nullptr;
   closure_bridge = (void *)code->raw_instruction_start();

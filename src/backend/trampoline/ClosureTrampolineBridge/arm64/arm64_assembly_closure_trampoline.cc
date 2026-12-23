@@ -1,4 +1,5 @@
 #include "support/platform_macro.h"
+#include "backend/code_allocator.h"
 #include "architecture/assembly_code_builder.h"
 #if defined(TARGET_ARCH_ARM64)
 
@@ -55,7 +56,7 @@ ClosureTrampolineEntry *ClosureTrampoline::CreateClosureTrampoline(void *carry_d
   _ EmitInt64((uint64_t)bridge);
 
   AssemblyCodeChunk *code = nullptr;
-  code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(reinterpret_cast<AssemblerBase *>(&turbo_assembler_));
+  code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(reinterpret_cast<AssemblerBase *>(&turbo_assembler_), &MemoryCodeAllocator::Shared());
 
   if (!code) {
     delete entry;

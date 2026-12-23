@@ -1,5 +1,5 @@
 #include "support/platform_macro.h"
-#include "memory/memory_arena.h"
+#include "architecture/code_allocator.h"
 #include "architecture/assembly_code_builder.h"
 #include "dobby.h"
 #include "support/diagnostics.h"
@@ -801,7 +801,8 @@ static bool reloc_label_fixup(AssemblyCodeChunk *origin, LiteMutableArray *relo_
   return true;
 }
 
-void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated) {
+void GenRelocateCodeAndBranch(void *buffer, AssemblyCodeChunk *origin, AssemblyCodeChunk *relocated,
+                              CodeAllocator *allocator) {
   auto code_buffer = std::make_unique<CodeBuffer>(64);
 
   ThumbTurboAssembler thumb_turbo_assembler_(0, code_buffer.get());
@@ -920,7 +921,7 @@ relocate_remain:
   {
     // assembler without specific memory address
     AssemblyCodeChunk *cchunk;
-    cchunk = MemoryArena::AllocateCodeChunk(code_buffer->getSize());
+    cchunk = allocator->Allocate(0, 0, code_buffer->getSize());
     if (cchunk == nullptr)
       return;
 
@@ -934,7 +935,7 @@ relocate_remain:
     }
 
     AssemblyCodeChunk *code = NULL;
-    code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(curr_assembler_);
+    code = AssemblyCodeBuilder::FinalizeFromTurboAssembler(curr_assembler_, allocator);
     delete cchunk;
     if (!code)
       return;

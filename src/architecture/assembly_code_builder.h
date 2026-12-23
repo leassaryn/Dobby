@@ -1,7 +1,7 @@
 #ifndef MemoryAllocator_AssemblyCodeBuilder_h
 #define MemoryAllocator_AssemblyCodeBuilder_h
 
-#include "memory/memory_arena.h"
+#include "architecture/code_allocator.h"
 
 #include "architecture/assembler/assembler.h"
 
@@ -13,7 +13,7 @@ public:
   static AssemblyCodeChunk *FinalizeFromAddress(addr_t address, int size);
 
   // realize the buffer address to runtime code, and create a corresponding Code Object
-  static AssemblyCodeChunk *FinalizeFromTurboAssembler(AssemblerBase *assembler);
+  static AssemblyCodeChunk *FinalizeFromTurboAssembler(AssemblerBase *assembler, CodeAllocator *allocator);
 
   // inline void init_region_range(addr_t address, int size) {
   //   code_range_.address = (void *)address;
