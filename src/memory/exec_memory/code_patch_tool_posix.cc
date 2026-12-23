@@ -13,8 +13,6 @@
 #include <new>
 #include <errno.h>
 
-#if !defined(__APPLE__)
-
 // Query the page-aligned protection of `address` from /proc/self/maps.
 // Returns -1 if unavailable; PROT_NONE (zero) is a valid mapped permission.
 static int GetPageProtection(uintptr_t address) {
@@ -135,5 +133,3 @@ PUBLIC MemoryOperationError CodePatch(void *address, uint8_t *buffer, uint32_t b
 
   return kMemoryOperationSuccess;
 }
-
-#endif

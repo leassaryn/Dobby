@@ -25,11 +25,6 @@ void DynamicBinaryInstrumentRouting::BuildDynamicBinaryInstrumentRouting() {
   ClosureTrampolineEntry *closure_trampoline;
 
   void *handler = (void *)instrument_routing_dispatch;
-#if defined(__APPLE__)
-#if __has_feature(ptrauth_calls)
-  handler = __builtin_ptrauth_strip(handler, ptrauth_key_asia);
-#endif
-#endif
 
   closure_trampoline = ClosureTrampoline::CreateClosureTrampoline(entry_, handler);
   closure_trampoline_.reset(closure_trampoline);

@@ -1,11 +1,7 @@
 #include "dobby.h"
 #if defined(ENABLE_CLOSURE_BRIDGE_TEMPLATE)
 
-#if defined(__WIN32__) || defined(__APPLE__)
-#define xcdecl(s) "_" s
-#else
 #define xcdecl(s) s
-#endif
 
 #define xASM(x) __asm(x)
 

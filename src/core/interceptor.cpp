@@ -5,9 +5,7 @@
 #include <memory>
 #include <vector>
 
-#if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
 #include <pthread.h>
-#endif
 
 namespace {
 struct HookOperationMutex {
@@ -50,16 +48,7 @@ void Interceptor::Unlock() {
 
 HookEntryNode *Interceptor::find_hook_entry_node(void *address) {
   HookEntryNode *entry_node = nullptr;
-#if defined(_MSC_VER)
-#if 0 // only valid if offsetof(HookEntryNode, list_node) == 0
-  for(entry_node = (HookEntryNode *)hook_entry_list_.next; &entry_node->list_node != &hook_entry_list_; entry_node = (HookEntryNode *)entry_node->list_node.next);
-#endif
-  struct list_head *list_node = nullptr;
-  for (list_node = hook_entry_list_.next; list_node != &hook_entry_list_; list_node = list_node->next) {
-    entry_node = (HookEntryNode *)((char *)list_node - offsetof(HookEntryNode, list_node));
-#else
   list_for_each_entry(entry_node, &hook_entry_list_, list_node) {
-#endif
     HookEntry *entry = entry_node->entry;
     if (entry->instruction_address == address) {
       return entry_node;
@@ -100,13 +89,7 @@ int Interceptor::GetHookEntryCount() {
   int count = 0;
   Lock();
   HookEntryNode *entry_node = nullptr;
-#if defined(_MSC_VER)
-  struct list_head *list_node = nullptr;
-  for (list_node = hook_entry_list_.next; list_node != &hook_entry_list_; list_node = list_node->next) {
-    entry_node = (HookEntryNode *)((char *)list_node - offsetof(HookEntryNode, list_node));
-#else
   list_for_each_entry(entry_node, &hook_entry_list_, list_node) {
-#endif
     count += 1;
   }
   Unlock();

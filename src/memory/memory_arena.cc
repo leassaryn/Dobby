@@ -5,9 +5,7 @@
 
 #include "support/dobby_internal.h"
 
-#if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
 #include <pthread.h>
-#endif
 
 LiteMutableArray *MemoryArena::page_chunks = nullptr;
 pthread_mutex_t MemoryArena::lock_ = PTHREAD_MUTEX_INITIALIZER;

@@ -8,9 +8,7 @@
 
 #include <vector>
 
-#if defined(__linux__) || defined(__APPLE__) || defined(__ANDROID__)
 #include <pthread.h>
-#endif
 
 #define KB (1024uLL)
 #define MB (1024uLL * KB)

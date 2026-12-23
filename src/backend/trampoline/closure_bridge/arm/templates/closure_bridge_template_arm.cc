@@ -3,11 +3,7 @@
 
 #if defined(ENABLE_CLOSURE_BRIDGE_TEMPLATE)
 
-#if defined(__WIN32__) || defined(__APPLE__)
-#define cdecl(s) "_" s
-#else
 #define cdecl(s) s
-#endif
 
 #define xASM(x) __asm(x)
 

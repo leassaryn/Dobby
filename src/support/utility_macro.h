@@ -69,19 +69,8 @@ template <typename T> [[nodiscard]] constexpr auto RightShift(T value, unsigned 
 #define PRIxPTR __PRI_PTR_prefix "x" /* uintptr_t */
 
 // deprecated declared
-#if defined(__GNUC__) || defined(__clang__)
 #define DEPRECATED __attribute__((deprecated))
-#elif defined(_MSC_VER)
-#define DEPRECATED __declspec(deprecated)
-#else
-#pragma message("WARNING: You need to implement DEPRECATED for this compiler")
-#define DEPRECATED
-#endif
 
 // export method
-#if defined(_WIN32)
-#define PUBLIC
-#else
 #define PUBLIC __attribute__((visibility("default")))
 #define INTERNAL __attribute__((visibility("internal")))
-#endif

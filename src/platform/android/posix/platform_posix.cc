@@ -2,10 +2,6 @@
 #include <limits.h>
 #include <pthread.h>
 
-#if defined(__DragonFly__) || defined(__FreeBSD__) || defined(__OpenBSD__)
-#include <pthread_np.h> // for pthread_set_name_np
-#endif
-
 #include <sched.h> // for sched_yield
 #include <stdio.h>
 #include <time.h>
@@ -17,19 +13,9 @@
 #include <sys/types.h>
 #include <sys/syscall.h>
 
-#if defined(__APPLE__) || defined(__DragonFly__) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
-#include <sys/sysctl.h> // NOLINT, for sysctl
-#endif
-
 #include "logging/logging.h"
 #include "logging/check_logging.h"
 #include "platform/android/posix/platform.h"
-
-#if defined(__APPLE__)
-#include <dlfcn.h>
-#include <mach/mach.h>
-#include <mach/vm_statistics.h>
-#endif
 
 #if defined(ANDROID) && !defined(ANDROID_LOG_STDOUT)
 #define ANDROID_LOG_TAG "Dobby"
@@ -38,11 +24,7 @@
 
 #include <string.h>
 
-#if defined(__APPLE__)
-const int kMmapFd = VM_MAKE_TAG(255);
-#else
 const int kMmapFd = -1;
-#endif
 
 const int kMmapFdOffset = 0;
 
@@ -56,24 +38,13 @@ typedef struct thread_handle_t {
 } thread_handle_t;
 
 void ThreadInterface::SetName(const char *name) {
-#if !defined(__DragonFly__) && !defined(__FreeBSD__) && !defined(__OpenBSD__) && !defined(__APPLE__)
+  // Android does not expose a portable thread rename here; keep the name
+  // unused rather than guessing at a bionic-only entry point.
   (void)name;
-#endif
-#if defined(__DragonFly__) || defined(__FreeBSD__) || defined(__OpenBSD__)
-  pthread_set_name_np(pthread_self(), name);
-#elif defined(__APPLE__)
-  pthread_setname_np(name);
-#endif
 }
 
 int ThreadInterface::CurrentId() {
-#if defined(__APPLE__)
-  mach_port_t port = mach_thread_self();
-  mach_port_deallocate(mach_task_self(), port);
-  return port;
-#elif defined(_POSIX_VERSION)
   return syscall(__NR_gettid);
-#endif
 }
 
 static void *thread_handler_wrapper(void *ctx) {
@@ -189,17 +160,6 @@ bool OSMemory::SetPermission(void *address, int size, MemoryPermission access) {
   if (ret) {
     FATAL("[!] %s\n", ((const char *)strerror(errno)));
   }
-
-// For accounting purposes, we want to call MADV_FREE_REUSE on macOS after
-// changing permissions away from MemoryPermission::kNoAccess. Since this
-// state is not kept at this layer, we always call this if access != kNoAccess.
-// The cost is a syscall that effectively no-ops.
-// TODO(erikchen): Fix this to only call MADV_FREE_REUSE when necessary.
-// https://crbug.com/823915
-#if defined(OS_MACOSX)
-  if (access != MemoryPermission::kNoAccess)
-    madvise(address, size, MADV_FREE_REUSE);
-#endif
 
   return ret == 0;
 }

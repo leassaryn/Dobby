@@ -1,7 +1,5 @@
-#if defined(__linux__) || defined(__APPLE__)
-#include <unistd.h>
 #include <syslog.h>
-#endif
+#include <unistd.h>
 
 #include "support/dobby_internal.h"
 #include "core/interceptor.h"
@@ -9,7 +7,6 @@
 #include "architecture/code_buffer/code_buffer_base.h"
 #include "core/hook_lifecycle.h"
 
-#if defined(__linux__) || defined(__APPLE__)
 __attribute__((constructor)) static void ctor() {
   DLOG(-1, "================================");
   DLOG(-1, "Dobby");
@@ -17,7 +14,6 @@ __attribute__((constructor)) static void ctor() {
 
   DLOG(-1, "dobby in debug log mode, disable with cmake flag \"-DDOBBY_DEBUG=OFF\"");
 }
-#endif
 
 PUBLIC const char *DobbyBuildVersion() {
   return __DOBBY_BUILD_VERSION__;
