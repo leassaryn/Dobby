@@ -23,7 +23,7 @@ dependency. This oracle covers ARM64 encoders, not every assembler backend.
 
 ## Shared instruction records
 
-`source/InstructionRelocation/InstructionPlan.h` defines instruction kind, length,
+`src/architecture/common/InstructionPlan.h` defines instruction kind, length,
 source/target addresses, literal width and GPR effects. ARM64 and Thumb/ARM
 classifiers are shared by the relocation engine and target analysis. Records explicitly mark
 unknown register effects; a zero mask must not be interpreted as proof of no
@@ -36,7 +36,7 @@ validator. Unsupported forms detected by the backend fail before publication.
 
 ## Relocation policy and planning
 
-`source/InstructionRelocation/RelocationPolicy.h` is the planner-level contract
+`src/architecture/common/RelocationPolicy.h` is the planner-level contract
 applied on top of those records. A `RelocationPolicy` states how many bytes the
 patch must cover, an optional span limit, the scratch registers the generator may
 clobber, and whether BTI landing pads, PAC balance and provable register effects

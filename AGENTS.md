@@ -7,11 +7,18 @@ Android is the release target; Linux/Termux is only for local smoke tests.
 ## Layout
 
 - `include/dobby.h` - the only public header (C23 and C++23 compatible). Everything else is private.
-- `source/` - engine: `ModernAPI.cpp`, `dobby.cpp`, `Interceptor.cpp`, `HookLifecycle.cpp`,
-  `ModuleImport.cpp`, `TargetAnalysis.cpp`, `DobbyError.cpp`, `PluginSupport/`.
-- `source/InstructionRelocation/{arm,arm64}`, `InterceptRouting/`, `TrampolineBridge/`,
-  `MemoryAllocator/`, `UserMode/`, `core/` - arch-specific code lives in per-ISA subdirs.
-- `builtin-plugin/` - SymbolResolver, LinkerImageLoadCallback, BionicLinkerRestriction.
+- `src/api/`, `src/core/` - public entry points, hook lifecycle/registry and engine state
+  (`ModernAPI.cpp`, `dobby.cpp`, `Interceptor.cpp`, `HookLifecycle.cpp`, `DobbyError.cpp`,
+  `TargetAnalysis.cpp`).
+- `src/backend/{routing,trampoline}/` - inline/DBI routing, routing plugins, trampolines and
+  closure bridges.
+- `src/architecture/{arm,arm64,common}/` - per-ISA relocation, assemblers, codegen, register/CPU
+  metadata; shared instruction plans and relocation policy in `common/`.
+- `src/memory/` - executable memory arenas, code buffers, code patching and cache maintenance.
+- `src/runtime/` - module import, process maps, deferred hooks, diagnostics and ELF helpers.
+- `src/platform/android/` - POSIX/bionic platform layer.
+- `src/support/` - internal headers and macros.
+- `src/plugins/` - SymbolResolver, LinkerImageLoadCallback, BionicLinkerRestriction.
 - `external/` - vendored deps (logging, xnucxx, misc-helper). Do not edit casually.
 - `docs/` - hand-written markdown (api.md, engine.md, plugins.md, build-documentation.md) rendered by index.html.
 - The root CMakeLists lists sources explicitly per architecture; new files must be added there.

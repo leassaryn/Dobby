@@ -1,6 +1,6 @@
 #include "dobby.h"
-#include "PluginSupport/PackedRelocations.h"
-#include "PluginSupport/ElfSymbols.h"
+#include "runtime/PluginSupport/PackedRelocations.h"
+#include "runtime/PluginSupport/ElfSymbols.h"
 #include <cstdio>
 #include <cstring>
 #include <string>

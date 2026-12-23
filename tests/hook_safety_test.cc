@@ -11,7 +11,7 @@
 #include <unistd.h>
 
 #include "dobby.h"
-#include "PlatformUnifiedInterface/ExecMemory/CodePatchTool.h"
+#include "memory/platform_interface/ExecMemory/CodePatchTool.h"
 
 #if !defined(__aarch64__)
 #error This executable exercises ARM64 machine code.

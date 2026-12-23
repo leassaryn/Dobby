@@ -1,0 +1,22 @@
+set(SOURCE_FILE_LIST )
+
+if(NOT DEFINED DOBBY_DIR)
+  message(FATAL_ERROR "DOBBY_DIR must be set!")
+endif()
+
+if(SYSTEM.Linux OR SYSTEM.Android)
+  set(SOURCE_FILE_LIST ${SOURCE_FILE_LIST}
+    ${CMAKE_CURRENT_SOURCE_DIR}/elf/dobby_symbol_resolver.cc
+
+    ${DOBBY_DIR}/src/runtime/PlatformUtil/Linux/ProcessRuntimeUtility.cc
+    )
+endif()
+
+add_library(symbol_resolver STATIC
+  ${SOURCE_FILE_LIST}
+  )
+
+include_directories(
+  .
+)
+

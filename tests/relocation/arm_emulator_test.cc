@@ -1,6 +1,6 @@
-#include "dobby_internal.h"
-#include "InstructionRelocation/InstructionRelocation.h"
-#include "InstructionRelocation/InstructionPlan.h"
+#include "support/dobby_internal.h"
+#include "architecture/common/InstructionRelocation.h"
+#include "architecture/common/InstructionPlan.h"
 #include <capstone/capstone.h>
 #include <unicorn/unicorn.h>
 #include <array>

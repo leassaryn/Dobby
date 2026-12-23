@@ -70,7 +70,7 @@ DobbyInstrument((void *)malloc, malloc_handler)
 
 ## Android Linker Restriction
 
-impl at `builtin-plugin/BionicLinkerRestriction/bionic_linker_restriction.cc`
+impl at `src/plugins/bionic_linker_restriction/bionic_linker_restriction.cc`
 
 ```c
 // impl at SymbolResolver/elf/dobby_symbol_resolver.cc

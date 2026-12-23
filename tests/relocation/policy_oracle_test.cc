@@ -1,4 +1,4 @@
-#include "InstructionRelocation/RelocationPolicy.h"
+#include "architecture/common/RelocationPolicy.h"
 #include "arm64_corpus.h"
 
 #include <capstone/capstone.h>
