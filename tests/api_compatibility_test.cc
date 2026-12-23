@@ -27,10 +27,8 @@ using Function = int (*)(int);
 constexpr const char *abi = "arm64-v8a";
 #elif defined(__arm__)
 constexpr const char *abi = "armeabi-v7a";
-#elif defined(__x86_64__)
-constexpr const char *abi = "x86_64";
 #else
-constexpr const char *abi = "x86";
+constexpr const char *abi = "unsupported";
 #endif
 
 struct Code {

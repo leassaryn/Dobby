@@ -99,35 +99,6 @@ typedef struct _RegisterContext {
 
   uint32_t lr;
 } RegisterContext;
-#elif defined(_M_IX86) || defined(__i386__)
-typedef struct _RegisterContext {
-  uint32_t dummy_0;
-  uint32_t esp;
-
-  uint32_t dummy_1;
-  uint32_t flags;
-
-  union {
-    struct {
-      uint32_t eax, ebx, ecx, edx, ebp, esp, edi, esi;
-    } regs;
-  } general;
-
-} RegisterContext;
-#elif defined(_M_X64) || defined(__x86_64__)
-typedef struct _RegisterContext {
-  uint64_t dummy_0;
-  uint64_t rsp;
-
-  union {
-    struct {
-      uint64_t rax, rbx, rcx, rdx, rbp, rsp, rdi, rsi, r8, r9, r10, r11, r12, r13, r14, r15;
-    } regs;
-  } general;
-
-  uint64_t dummy_1;
-  uint64_t flags;
-} RegisterContext;
 #endif
 
 #define RT_FAILED -1
@@ -450,9 +421,8 @@ int DobbyEnumerateHooks(dobby_hook_iterator_t cb, void *userdata);
 void *DobbySymbolResolver(const char *image_name, const char *symbol_name);
 
 // [!!! READ ME !!!]
-// for arm, Arm64, dobby will use b xxx instead of ldr absolute indirect branch
-// for x64, dobby always use absolute indirect jump
-#if defined(__arm__) || defined(__arm64__) || defined(__aarch64__) || defined(_M_X64) || defined(__x86_64__)
+// for arm and Arm64, dobby will use b xxx instead of ldr absolute indirect branch
+#if defined(__arm__) || defined(__arm64__) || defined(__aarch64__)
 void dobby_enable_near_branch_trampoline(void);
 void dobby_disable_near_branch_trampoline(void);
 #endif
