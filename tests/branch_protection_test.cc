@@ -128,6 +128,7 @@ void GuardedCase(bool pac) {
   CHECK(original(0) == 7);
   CHECK(DobbyDestroy(page.memory) == RS_SUCCESS);
   CHECK(target(0) == 7);
+  std::printf("guarded-%s page: passed\n", pac ? "pac" : "bti");
 #else
   (void)pac;
   std::printf("guarded page: PROT_BTI is not available, skipped\n");

@@ -94,8 +94,9 @@ The graph is now acyclic at module granularity. `architecture` depends only on
 - The optional emulator test targets (`DOBBY_BUILD_RELOCATION_EMULATOR_TESTS`)
   build and pass on a native ARM64 host with capstone 5.0.9, unicorn 2.1.4,
   llvm-mc and python3 (`a20a11c`).
-- BTI/PAC enforcement still needs capable hardware; the local device reports
-  BTI=0 and PAC=0. `dobby_branch_protection_test` covers real compiler-generated
-  prologues and the `PROT_BTI` page path, and accepts
+- The local device reports BTI=0 and PAC=0, so enforcement is checked under
+  `qemu-aarch64 -cpu max` (BTI and PAC reported, BTI enforced on `PROT_BTI`
+  pages) or on capable hardware. `dobby_branch_protection_test` covers real
+  compiler-generated prologues and the `PROT_BTI` page path, and accepts
   `--require-bti/--require-pac` as a hard gate.
 - Supported targets and limitations are recorded in `docs/support-matrix.md`.

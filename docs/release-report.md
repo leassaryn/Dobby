@@ -53,10 +53,22 @@ compiler-generated BTI/PAC prologues. It hooks an explicit-`bti` leaf, a
 public entry, the patched entry and the `original` trampoline to all start
 with a landing pad.
 
-This run had no BTI/PAC hardware (see Environment), so the enforcement checks
-are skipped: the `PROT_BTI` page cases only run when BTI is reported, and
-`--require-bti/--require-pac` would fail. All landing-pad and hook behavior
-checks still ran and passed. On capable hardware, push the static build and run:
+This run had no BTI/PAC hardware (see Environment), so natively the
+enforcement checks are skipped: the `PROT_BTI` page cases only run when BTI is
+reported, and `--require-bti/--require-pac` would fail. All landing-pad and hook
+behavior checks still ran and passed.
+
+The same binary under `qemu-aarch64` 11.1.4 with `-cpu max` reports BTI=1 and
+PAC=1, and both `PROT_BTI` page cases (explicit `bti c` and implicit
+`PACIASP`) passed with `--require-bti --require-pac`. A control target on a
+`PROT_BTI` page without a landing pad faults under the same emulator, so the
+emulator really enforces BTI and the pass is meaningful:
+
+```sh
+qemu-aarch64 -cpu max -L / build/android/release/static/arm64-v8a/dobby_branch_protection_test --require-bti --require-pac
+```
+
+On capable hardware, push the static build and run:
 
 ```sh
 adb push build/android/release/static/arm64-v8a/dobby_branch_protection_test /data/local/tmp/

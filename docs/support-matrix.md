@@ -41,7 +41,9 @@ x86, x86_64 and non-ARM platforms are out of scope (removed in `14cb6be`).
   arbitrary external `dlclose` is not intercepted.
 - Protection changes and instruction-cache maintenance are verified on real
   devices only; the emulator harness covers relocation, not memory protection.
-- BTI/PAC *enforcement* is only observable on hardware that implements it.
+- BTI/PAC *enforcement* is only observable on hardware that implements it,
+  or under `qemu-aarch64 -cpu max` (user mode), which reports BTI and PAC and
+  enforces BTI on `PROT_BTI` pages.
   `dobby_branch_protection_test` checks landing pads in the code Dobby
   produces, and its `PROT_BTI` page case is the part that actually faults
   without a landing pad; pass `--require-bti --require-pac` on such a device
@@ -63,6 +65,10 @@ python3 scripts/run-android-tests.py --build-root build/android/release/static -
 # Strict run on BTI/PAC/16 KB hardware
 python3 scripts/run-android-tests.py --build-root build/android/release/static \
   --local --require-bti --require-pac --require-16k
+
+# BTI/PAC enforcement without such hardware, via qemu-user-aarch64
+qemu-aarch64 -cpu max -L / \
+  build/android/release/static/arm64-v8a/dobby_branch_protection_test --require-bti --require-pac
 
 # Shared library plus Prefab packaging
 python3 scripts/build-android.py --abi all --configuration Release --library shared --prefab
